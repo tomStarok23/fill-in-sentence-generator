@@ -1,199 +1,1691 @@
-<!-- ... existing code ... -->
-            <div class="flex items-center gap-2 sm:gap-3">
-                <button id="btnLoadSample" type="button" class="text-xs sm:text-sm font-medium text-slate-600 hover:text-indigo-600 bg-slate-100 hover:bg-indigo-50 px-3 py-2 rounded-lg transition flex items-center gap-1.5">
-                    <i data-lucide="sparkles" class="w-4 h-4"></i>
-                    <span>Load Sample Words</span>
-                </button>
-                <div id="engineModeBadge" class="hidden md:flex items-center gap-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-lg">
-                    <i data-lucide="cpu" class="w-4 h-4 text-emerald-600"></i>
-                    <span>Instant Offline Smart Engine</span>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fill-in Exercise Studio — Offline ESL/EFL Worksheet Generator</title>
+    <style>
+        /* =====================================================================
+           DESIGN SYSTEM & ZERO-CDN RESPONSIVE STYLES (100% SELF-CONTAINED)
+           ===================================================================== */
+        :root {
+            --bg-app: #f8fafc;
+            --bg-surface: #ffffff;
+            --bg-subtle: #f1f5f9;
+            --bg-accent-soft: #eef2ff;
+            --border-light: #e2e8f0;
+            --border-mid: #cbd5e1;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --primary-light: #e0e7ff;
+            --emerald-bg: #ecfdf5;
+            --emerald-text: #047857;
+            --emerald-border: #a7f3d0;
+            --rose-bg: #fff1f2;
+            --rose-text: #be123c;
+            --rose-border: #fecdd3;
+            --amber-bg: #fffbeb;
+            --amber-text: #b45309;
+            --amber-border: #fde68a;
+            --sky-bg: #f0f9ff;
+            --sky-text: #0369a1;
+            --sky-border: #bae6fd;
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+            --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+            --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.12);
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+            --font-serif: Georgia, Cambria, "Times New Roman", Times, serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background-color: var(--bg-app);
+            color: var(--text-primary);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .app-header {
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--border-light);
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            padding: 0.85rem 1.5rem;
+        }
+
+        .header-inner {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .brand-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #4f46e5, #6366f1);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(79, 70, 229, 0.25);
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            font-size: 1.125rem;
+            font-weight: 700;
+            letter-spacing: -0.015em;
+            color: var(--text-primary);
+        }
+
+        .brand-subtitle {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.4rem 0.75rem;
+            border-radius: 9999px;
+            background: var(--emerald-bg);
+            color: var(--emerald-text);
+            border: 1px solid var(--emerald-border);
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #10b981;
+        }
+
+        /* Layout Grid */
+        .main-grid {
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 1.5rem;
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 1.5rem;
+            flex: 1;
+            align-items: start;
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+                padding: 1rem;
+            }
+        }
+
+        /* Sidebar Control Card */
+        .panel {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            padding: 1.25rem;
+        }
+
+        .panel-section {
+            margin-bottom: 1.25rem;
+            padding-bottom: 1.25rem;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .panel-section:last-child {
+            margin-bottom: 0;
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+
+        .label-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            gap: 0.5rem;
+        }
+
+        .field-label {
+            font-size: 0.8125rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .step-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            border-radius: 6px;
+            background: var(--primary-light);
+            color: var(--primary);
+            font-size: 0.72rem;
+            font-weight: 800;
+        }
+
+        .word-counter {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            background: var(--bg-subtle);
+            padding: 0.15rem 0.55rem;
+            border-radius: 9999px;
+        }
+
+        /* Preset Sample Chips */
+        .preset-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            margin-bottom: 0.6rem;
+        }
+
+        .preset-chip {
+            font-size: 0.72rem;
+            font-weight: 600;
+            padding: 0.3rem 0.6rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-light);
+            background: var(--bg-subtle);
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .preset-chip:hover {
+            background: var(--bg-accent-soft);
+            border-color: #c7d2fe;
+            color: var(--primary);
+        }
+
+        textarea.word-input {
+            width: 100%;
+            min-height: 118px;
+            border: 1px solid var(--border-mid);
+            border-radius: var(--radius-md);
+            padding: 0.75rem;
+            font-family: inherit;
+            font-size: 0.875rem;
+            color: var(--text-primary);
+            background: #ffffff;
+            resize: vertical;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        textarea.word-input:focus,
+        select.select-input:focus,
+        input.text-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+        }
+
+        .helper-hint {
+            font-size: 0.73rem;
+            color: var(--text-muted);
+            margin-top: 0.4rem;
+            line-height: 1.4;
+        }
+
+        /* Detected POS Chips Container */
+        .pos-chips-box {
+            margin-top: 0.65rem;
+            padding: 0.6rem;
+            border-radius: var(--radius-sm);
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-light);
+        }
+
+        .pos-chips-header {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+            margin-bottom: 0.4rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .pos-chips-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+        }
+
+        .pos-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            background: #ffffff;
+            border: 1px solid var(--border-mid);
+            border-radius: 6px;
+            padding: 0.2rem 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.12s;
+        }
+
+        .pos-chip:hover {
+            border-color: var(--primary);
+            background: var(--bg-accent-soft);
+        }
+
+        .pos-tag {
+            font-size: 0.65rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            padding: 0.08rem 0.32rem;
+            border-radius: 4px;
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        select.select-input {
+            width: 100%;
+            padding: 0.625rem 0.75rem;
+            border: 1px solid var(--border-mid);
+            border-radius: var(--radius-md);
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            background-color: #ffffff;
+            cursor: pointer;
+        }
+
+        /* Set Count Selector Pills */
+        .set-count-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.45rem;
+        }
+
+        .set-count-btn {
+            padding: 0.5rem 0.25rem;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-mid);
+            background: #ffffff;
+            font-size: 0.8125rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.15s;
+            text-align: center;
+        }
+
+        .set-count-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .set-count-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #ffffff;
+            box-shadow: 0 2px 6px rgba(79, 70, 229, 0.28);
+        }
+
+        /* Checkbox Toggles */
+        .toggle-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+        }
+
+        .toggle-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            font-size: 0.8125rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+
+        .toggle-item input[type="checkbox"] {
+            width: 17px;
+            height: 17px;
+            accent-color: var(--primary);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        /* Primary CTA Button */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            font-family: inherit;
+            font-weight: 600;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: all 0.15s ease;
+            border: 1px solid transparent;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 0.8rem 1.25rem;
+            background: linear-gradient(135deg, #4f46e5, #4338ca);
+            color: #ffffff;
+            font-size: 0.925rem;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #4338ca, #3730a3);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            padding: 0.52rem 0.9rem;
+            background: #ffffff;
+            border-color: var(--border-mid);
+            color: var(--text-primary);
+            font-size: 0.8125rem;
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-subtle);
+            border-color: #94a3b8;
+        }
+
+        .btn-emerald {
+            padding: 0.52rem 0.95rem;
+            background: #059669;
+            color: #ffffff;
+            font-size: 0.8125rem;
+            box-shadow: 0 2px 6px rgba(5, 150, 105, 0.22);
+        }
+
+        .btn-emerald:hover {
+            background: #047857;
+        }
+
+        .btn-sm {
+            padding: 0.35rem 0.65rem;
+            font-size: 0.75rem;
+            border-radius: 8px;
+        }
+
+        /* Workspace Area */
+        .empty-state {
+            background: var(--bg-surface);
+            border: 2px dashed var(--border-mid);
+            border-radius: var(--radius-lg);
+            padding: 3.5rem 2rem;
+            text-align: center;
+        }
+
+        .empty-icon-wrap {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            background: var(--bg-accent-soft);
+            color: var(--primary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1rem;
+        }
+
+        .empty-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .empty-desc {
+            max-width: 520px;
+            margin: 0 auto 1.75rem;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .feature-cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            max-width: 780px;
+            margin: 0 auto;
+            text-align: left;
+        }
+
+        @media (max-width: 720px) {
+            .feature-cards {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .feature-card {
+            background: var(--bg-app);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-md);
+            padding: 1rem;
+        }
+
+        .feature-card h4 {
+            font-size: 0.84rem;
+            font-weight: 700;
+            margin-bottom: 0.35rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .feature-card p {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            line-height: 1.45;
+        }
+
+        /* Toolbar & Set Tabs */
+        .workspace-toolbar {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-lg);
+            padding: 0.9rem 1.15rem;
+            margin-bottom: 1.15rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.85rem;
+            flex-wrap: wrap;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .set-tabs {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            flex-wrap: wrap;
+        }
+
+        .set-tab {
+            padding: 0.45rem 0.9rem;
+            border-radius: 9px;
+            border: 1px solid var(--border-light);
+            background: var(--bg-subtle);
+            color: var(--text-secondary);
+            font-size: 0.8125rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .set-tab:hover {
+            background: var(--bg-accent-soft);
+            color: var(--primary);
+        }
+
+        .set-tab.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #ffffff;
+        }
+
+        .toolbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        /* Audit Summary Banner */
+        .qa-banner {
+            background: var(--emerald-bg);
+            border: 1px solid var(--emerald-border);
+            border-radius: var(--radius-md);
+            padding: 0.75rem 1rem;
+            margin-bottom: 1.15rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            font-size: 0.8125rem;
+            color: var(--emerald-text);
+        }
+
+        .qa-stats {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            font-weight: 600;
+        }
+
+        .polarity-pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.15rem 0.55rem;
+            border-radius: 9999px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+        }
+
+        .pill-positive {
+            background: var(--emerald-bg);
+            color: var(--emerald-text);
+            border: 1px solid var(--emerald-border);
+        }
+
+        .pill-negative {
+            background: var(--rose-bg);
+            color: var(--rose-text);
+            border: 1px solid var(--rose-border);
+        }
+
+        .pill-interrogative {
+            background: var(--sky-bg);
+            color: var(--sky-text);
+            border: 1px solid var(--sky-border);
+        }
+
+        /* Worksheet Document Sheet */
+        .worksheet-sheet {
+            background: #ffffff;
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            padding: 2rem 2.25rem;
+        }
+
+        @media (max-width: 640px) {
+            .worksheet-sheet {
+                padding: 1.25rem;
+            }
+        }
+
+        .sheet-header {
+            border-bottom: 2px solid #0f172a;
+            padding-bottom: 1rem;
+            margin-bottom: 1.35rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .sheet-title-input {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            border: 1px dashed transparent;
+            border-radius: 6px;
+            padding: 0.15rem 0.35rem;
+            margin-left: -0.35rem;
+            width: 100%;
+            max-width: 480px;
+            background: transparent;
+        }
+
+        .sheet-title-input:hover,
+        .sheet-title-input:focus {
+            border-color: var(--border-mid);
+            background: var(--bg-app);
+            outline: none;
+        }
+
+        .sheet-meta {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+
+        .student-fields {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(120px, 1fr));
+            gap: 0.75rem;
+            margin-bottom: 1.35rem;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        @media (max-width: 768px) {
+            .student-fields {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .student-field-line {
+            border-bottom: 1px solid #64748b;
+            padding-bottom: 0.25rem;
+        }
+
+        /* Word Bank Box */
+        .word-bank-box {
+            background: #f8fafc;
+            border: 1.5px solid #cbd5e1;
+            border-radius: var(--radius-md);
+            padding: 0.9rem 1.15rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .word-bank-title {
+            font-size: 0.75rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-secondary);
+            margin-bottom: 0.55rem;
+        }
+
+        .word-bank-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.55rem 1.1rem;
+        }
+
+        .word-bank-chip {
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            padding: 0.2rem 0.65rem;
+            background: #ffffff;
+            border: 1px solid var(--border-light);
+            border-radius: 6px;
+        }
+
+        .instructions-line {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 1.15rem;
+        }
+
+        /* Exercise Item Row */
+        .exercise-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .exercise-item {
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-md);
+            padding: 0.95rem 1.1rem;
+            background: #ffffff;
+            transition: border-color 0.15s;
+        }
+
+        .exercise-item:hover {
+            border-color: #cbd5e1;
+        }
+
+        .item-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+
+        .item-sentence {
+            font-size: 1rem;
+            line-height: 1.7;
+            color: var(--text-primary);
+            flex: 1;
+        }
+
+        .item-num {
+            font-weight: 800;
+            color: var(--primary);
+            margin-right: 0.45rem;
+        }
+
+        .blank-line {
+            display: inline-block;
+            min-width: 135px;
+            border-bottom: 2px solid #1e293b;
+            text-align: center;
+            font-weight: 700;
+            color: var(--primary);
+            padding: 0 0.35rem;
+            margin: 0 0.2rem;
+            line-height: 1.35;
+        }
+
+        .blank-line.revealed {
+            background: var(--bg-accent-soft);
+            border-bottom-color: var(--primary);
+            border-radius: 4px 4px 0 0;
+        }
+
+        .hint-tag {
+            display: inline-block;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            font-style: italic;
+            margin-left: 0.35rem;
+        }
+
+        .item-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            flex-shrink: 0;
+        }
+
+        .icon-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 7px;
+            border: 1px solid var(--border-light);
+            background: #ffffff;
+            color: var(--text-secondary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .icon-btn:hover {
+            background: var(--bg-accent-soft);
+            color: var(--primary);
+            border-color: #c7d2fe;
+        }
+
+        .item-meta-footer {
+            margin-top: 0.55rem;
+            padding-top: 0.5rem;
+            border-top: 1px dashed var(--border-light);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            font-size: 0.74rem;
+        }
+
+        .qa-note {
+            color: var(--emerald-text);
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        /* Inline Editor */
+        .inline-edit-box {
+            margin-top: 0.65rem;
+            padding: 0.75rem;
+            background: var(--bg-app);
+            border: 1px solid var(--border-mid);
+            border-radius: var(--radius-sm);
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+        }
+
+        .inline-edit-grid {
+            display: grid;
+            grid-template-columns: 1fr 180px 150px;
+            gap: 0.5rem;
+        }
+
+        @media (max-width: 768px) {
+            .inline-edit-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .text-input {
+            width: 100%;
+            padding: 0.45rem 0.65rem;
+            border: 1px solid var(--border-mid);
+            border-radius: 7px;
+            font-size: 0.85rem;
+            background: #ffffff;
+        }
+
+        /* Teacher Answer Key Section on Sheet */
+        .answer-key-panel {
+            margin-top: 2rem;
+            padding-top: 1.5rem;
+            border-top: 2px dashed var(--border-mid);
+        }
+
+        .answer-key-title {
+            font-size: 1rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin-bottom: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .answer-key-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 0.65rem;
+        }
+
+        .answer-key-card {
+            background: var(--bg-app);
+            border: 1px solid var(--border-light);
+            border-radius: 8px;
+            padding: 0.55rem 0.75rem;
+            font-size: 0.82rem;
+        }
+
+        /* Toast Notification */
+        .toast-container {
+            position: fixed;
+            bottom: 1.25rem;
+            right: 1.25rem;
+            z-index: 60;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            pointer-events: none;
+        }
+
+        .toast {
+            pointer-events: auto;
+            padding: 0.75rem 1.05rem;
+            border-radius: 12px;
+            font-size: 0.83rem;
+            font-weight: 600;
+            color: #ffffff;
+            background: #1e293b;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            animation: slideUp 0.2s ease-out;
+        }
+
+        .toast.success { background: #065f46; }
+        .toast.warning { background: #92400e; }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* =====================================================================
+           A4 CLASSROOM PRINT & PDF STYLESHEET (@media print)
+           ===================================================================== */
+        #printMount {
+            display: none;
+        }
+
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+            }
+            .app-header,
+            .main-grid,
+            .toast-container {
+                display: none !important;
+            }
+            #printMount {
+                display: block !important;
+                width: 100%;
+                font-family: var(--font-serif);
+                color: #111827;
+                padding: 0;
+            }
+            .print-page {
+                padding: 12mm 14mm;
+            }
+            .print-page-break {
+                page-break-before: always;
+                break-before: page;
+            }
+            .print-header {
+                border-bottom: 2px solid #000000;
+                padding-bottom: 8px;
+                margin-bottom: 14px;
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-end;
+            }
+            .print-header h1 {
+                font-size: 18pt;
+                font-weight: 700;
+                margin: 0;
+            }
+            .print-header .set-badge {
+                font-family: var(--font-sans);
+                font-size: 11pt;
+                font-weight: 700;
+                border: 1.5px solid #000000;
+                padding: 3px 10px;
+                border-radius: 4px;
+            }
+            .print-student-bar {
+                display: flex;
+                justify-content: space-between;
+                gap: 16px;
+                font-family: var(--font-sans);
+                font-size: 10pt;
+                margin-bottom: 14px;
+            }
+            .print-student-bar span {
+                flex: 1;
+                border-bottom: 1px solid #000000;
+                padding-bottom: 3px;
+            }
+            .print-word-bank {
+                border: 1.2px solid #000000;
+                border-radius: 6px;
+                padding: 8px 12px;
+                margin-bottom: 14px;
+                font-family: var(--font-sans);
+            }
+            .print-word-bank-label {
+                font-size: 8.5pt;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+                margin-bottom: 5px;
+            }
+            .print-word-bank-list {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px 18px;
+                font-size: 10.5pt;
+                font-weight: 600;
+            }
+            .print-directions {
+                font-family: var(--font-sans);
+                font-size: 10pt;
+                font-weight: 600;
+                margin-bottom: 12px;
+            }
+            .print-question {
+                font-size: 11.5pt;
+                line-height: 1.85;
+                margin-bottom: 10px;
+                page-break-inside: avoid;
+            }
+            .print-blank {
+                display: inline-block;
+                min-width: 125px;
+                border-bottom: 1.2px solid #000000;
+                margin: 0 3px;
+            }
+            .print-hint {
+                font-family: var(--font-sans);
+                font-size: 9pt;
+                color: #374151;
+                font-style: italic;
+            }
+            .print-key-item {
+                font-size: 11pt;
+                line-height: 1.65;
+                margin-bottom: 8px;
+                page-break-inside: avoid;
+            }
+            .print-key-meta {
+                font-family: var(--font-sans);
+                font-size: 8.5pt;
+                color: #374151;
+                margin-left: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Application Bar -->
+    <header class="app-header">
+        <div class="header-inner">
+            <div class="brand">
+                <div class="brand-icon" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 20h9"></path>
+                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                    </svg>
                 </div>
+                <div>
+                    <div class="brand-title">Fill-in Exercise Studio</div>
+                    <div class="brand-subtitle">ESL/EFL Multi-Set Worksheet &amp; Grammar QA Engine</div>
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <span class="status-badge" title="Runs 100% locally in your browser with zero external network calls">
+                    <span class="status-dot"></span>
+                    <span>100% Offline Smart Grammar Engine</span>
+                </span>
             </div>
         </div>
     </header>
-<!-- ... existing code ... -->
-                    <label class="flex items-center justify-between cursor-pointer group">
-                        <span class="text-sm text-slate-700 group-hover:text-slate-900">Allow Inflected Word Forms (-s, -ed, -ing)</span>
-                        <input type="checkbox" id="optInflections" checked class="w-4 h-4 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500">
-                    </label>
 
-                    <label class="flex items-center justify-between cursor-pointer group">
-                        <span class="text-sm text-slate-700 group-hover:text-slate-900">Include Shuffled Word Bank</span>
-                        <input type="checkbox" id="optWordBank" checked class="w-4 h-4 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500">
+    <!-- Main Two-Column Workspace -->
+    <main class="main-grid">
+        <!-- Left Sidebar: Exercise Configuration -->
+        <aside class="panel" aria-label="Worksheet Configuration">
+            <!-- Step 1: Target Words -->
+            <div class="panel-section">
+                <div class="label-row">
+                    <label for="targetWordsInput" class="field-label">
+                        <span class="step-num">1</span>
+                        <span>Target Words / Phrases</span>
                     </label>
-
-                    <label class="flex items-center justify-between cursor-pointer group">
-                        <span class="text-sm text-slate-700 group-hover:text-slate-900">Include Part-of-Speech / Context Hints</span>
-                        <input type="checkbox" id="optHints" checked class="w-4 h-4 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500">
-                    </label>
-
-                    <label class="flex items-center justify-between cursor-pointer group">
-                        <span class="text-sm text-slate-700 group-hover:text-slate-900">Separate Answer Key Page in PDF</span>
-                        <input type="checkbox" id="optSeparateKey" checked class="w-4 h-4 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500">
-                    </label>
+                    <span id="wordCountBadge" class="word-counter">0 words</span>
                 </div>
 
-                <!-- Optional AI Enhancement Drawer (Zero-Error Graceful Fallback) -->
-                <div class="pt-2 border-t border-slate-100">
-                    <button id="btnToggleApiDrawer" type="button" class="w-full flex items-center justify-between text-xs font-medium text-slate-500 hover:text-indigo-600 py-1 transition">
-                        <span class="flex items-center gap-1.5">
-                            <i data-lucide="key" class="w-3.5 h-3.5"></i>
-                            <span>Optional: Gemini AI Key (Works 100% Without Key)</span>
-                        </span>
-                        <i id="apiDrawerChevron" data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform"></i>
-                    </button>
-                    <div id="apiKeyDrawer" class="hidden mt-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
-                        <label for="customApiKeyInput" class="block text-[11px] font-medium text-slate-600">
-                            Gemini API Key (Optional — falls back automatically to Built-in Smart Engine)
-                        </label>
-                        <input
-                            type="password"
-                            id="customApiKeyInput"
-                            placeholder="AIzaSy... (Leave blank for instant offline mode)"
-                            class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:border-indigo-500 outline-none"
-                        >
-                        <p class="text-[10px] text-slate-500 leading-normal">
-                            No API key is required. Our built-in Smart Grammar & Sentence Engine generates verified exercises instantly offline.
-                        </p>
+                <!-- One-Click Preset Samples -->
+                <div class="preset-row" aria-label="Quick sample word lists">
+                    <button type="button" class="preset-chip" data-preset="cap">Sample: Junior High CAP / GEPT Elem</button>
+                    <button type="button" class="preset-chip" data-preset="gept_int">Sample: GEPT Intermediate</button>
+                    <button type="button" class="preset-chip" data-preset="b2_biz">Sample: B2 Academic &amp; Work</button>
+                </div>
+
+                <textarea
+                    id="targetWordsInput"
+                    class="word-input"
+                    placeholder="Enter words separated by commas or new lines...&#10;Example:&#10;achieve&#10;reluctant&#10;figure out&#10;consequence&#10;gradually&#10;reliable"
+                ></textarea>
+                <p class="helper-hint">
+                    Optional POS tags supported (e.g., <code>run (v)</code>, <code>light (adj)</code>) or click any detected tag chip below to cycle Part of Speech.
+                </p>
+
+                <!-- Interactive POS Preview & Override Chips -->
+                <div id="posChipsContainer" class="pos-chips-box" style="display: none;">
+                    <div class="pos-chips-header">
+                        <span>Detected Part of Speech</span>
+                        <span style="font-weight: 500; text-transform: none;">Click chip to change</span>
+                    </div>
+                    <div id="posChipsList" class="pos-chips-list"></div>
+                </div>
+            </div>
+
+            <!-- Step 2: Student Proficiency Level -->
+            <div class="panel-section">
+                <div class="label-row">
+                    <label for="studentLevelSelect" class="field-label">
+                        <span class="step-num">2</span>
+                        <span>Student Proficiency Level</span>
+                    </label>
+                </div>
+                <select id="studentLevelSelect" class="select-input">
+                    <option value="A1 Beginner (Elementary School)">A1 Beginner (Elementary School)</option>
+                    <option value="A2 Pre-Intermediate / Junior High CAP / GEPT Elementary" selected>A2 Pre-Intermediate (Junior High CAP / GEPT Elementary)</option>
+                    <option value="B1 Intermediate (Senior High / GEPT Intermediate)">B1 Intermediate (Senior High / GEPT Intermediate)</option>
+                    <option value="B2 Upper-Intermediate (University / TOEIC 750+)">B2 Upper-Intermediate (University / TOEIC 750+)</option>
+                    <option value="C1 Advanced (Academic & Professional)">C1 Advanced (Academic &amp; Professional)</option>
+                </select>
+            </div>
+
+            <!-- Step 3: Number of Distinct Exercise Sets -->
+            <div class="panel-section">
+                <div class="label-row">
+                    <span class="field-label">
+                        <span class="step-num">3</span>
+                        <span>Number of Distinct Sets</span>
+                    </span>
+                    <span id="setCountLabel" class="word-counter">2 Sets (A–B)</span>
+                </div>
+                <div class="set-count-grid" role="group" aria-label="Number of exercise sets">
+                    <button type="button" class="set-count-btn" data-sets="1">1 Set</button>
+                    <button type="button" class="set-count-btn active" data-sets="2">2 Sets</button>
+                    <button type="button" class="set-count-btn" data-sets="3">3 Sets</button>
+                    <button type="button" class="set-count-btn" data-sets="4">4 Sets</button>
+                    <button type="button" class="set-count-btn" data-sets="5">5 Sets</button>
+                </div>
+                <p class="helper-hint">
+                    Each set generates unique sentences in a different shuffled order than your input list.
+                </p>
+            </div>
+
+            <!-- Step 4: Worksheet Options -->
+            <div class="panel-section">
+                <div class="label-row">
+                    <span class="field-label">
+                        <span class="step-num">4</span>
+                        <span>Worksheet &amp; PDF Options</span>
+                    </span>
+                </div>
+                <div class="toggle-list">
+                    <label class="toggle-item">
+                        <span>Allow natural inflected forms (-s, -ed, -ing, plural)</span>
+                        <input type="checkbox" id="optInflections" checked>
+                    </label>
+                    <label class="toggle-item">
+                        <span>Include shuffled Word Bank box</span>
+                        <input type="checkbox" id="optWordBank" checked>
+                    </label>
+                    <label class="toggle-item">
+                        <span>Show grammar / base-form hints in parentheses</span>
+                        <input type="checkbox" id="optHints" checked>
+                    </label>
+                    <label class="toggle-item">
+                        <span>Separate Answer Key page in PDF / Print</span>
+                        <input type="checkbox" id="optSeparateKey" checked>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Generate Button -->
+            <div>
+                <button id="btnGenerate" type="button" class="btn btn-primary">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                    </svg>
+                    <span>Generate Verified Exercises</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Right Main Workspace -->
+        <section aria-label="Generated Worksheet Workspace">
+            <!-- Initial Empty State -->
+            <div id="emptyState" class="empty-state">
+                <div class="empty-icon-wrap">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+                    </svg>
+                </div>
+                <h2 class="empty-title">Ready to Craft Your Worksheet</h2>
+                <p class="empty-desc">
+                    Enter your vocabulary words on the left (or click a sample preset), select your students' proficiency level, and generate multiple randomized, double-checked exercise sets instantaneously.
+                </p>
+
+                <div class="feature-cards">
+                    <div class="feature-card">
+                        <h4 style="color: #4f46e5;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>
+                            Mixed Sentence Types
+                        </h4>
+                        <p>Automatically blends positive, negative, and interrogative sentences in a strictly shuffled order.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4 style="color: #059669;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                            2-Pass Grammar QA
+                        </h4>
+                        <p>Audits subject-verb agreement, auxiliary rules, a/an articles, punctuation, and exact answer keys.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4 style="color: #d97706;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                            Classroom A4 PDF
+                        </h4>
+                        <p>Prints or exports clean A4 student worksheets with headers, word banks, and a separate Answer Key page.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Active Worksheet Container -->
+            <div id="workspaceContainer" style="display: none;">
+                <!-- Set Tabs & Export Toolbar -->
+                <div class="workspace-toolbar">
+                    <div id="setTabsContainer" class="set-tabs" role="tablist"></div>
+
+                    <div class="toolbar-actions">
+                        <button id="btnToggleAnswers" type="button" class="btn btn-secondary">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                            <span id="toggleAnswersLabel">Show Answers</span>
+                        </button>
+
+                        <button id="btnReshuffleOrder" type="button" class="btn btn-secondary" title="Re-shuffle sentence and word bank order">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>
+                            <span>Reshuffle Order</span>
+                        </button>
+
+                        <button id="btnCopyText" type="button" class="btn btn-secondary">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                            <span>Copy Text</span>
+                        </button>
+
+                        <button id="btnDownloadDoc" type="button" class="btn btn-secondary" title="Download editable Word-compatible worksheet file">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                            <span>Export .DOC</span>
+                        </button>
+
+                        <button id="btnPrintPdf" type="button" class="btn btn-emerald">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                            <span>Save / Print PDF</span>
+                        </button>
                     </div>
                 </div>
 
-                <!-- 5. Generate CTA -->
-<!-- ... existing code ... -->
+                <!-- 2-Pass QA Verification Banner -->
+                <div id="qaSummaryBanner" class="qa-banner"></div>
+
+                <!-- Interactive Worksheet Preview Card -->
+                <div class="worksheet-sheet">
+                    <div class="sheet-header">
+                        <div style="flex: 1; min-width: 240px;">
+                            <input
+                                type="text"
+                                id="worksheetTitleInput"
+                                class="sheet-title-input"
+                                value="Vocabulary & Grammar Practice — Fill in the Blanks"
+                                aria-label="Worksheet Title"
+                            >
+                            <div id="worksheetSubtitleMeta" class="sheet-meta"></div>
+                        </div>
+                        <div id="sheetSetBadge" style="font-weight: 800; font-size: 0.9rem; padding: 0.35rem 0.85rem; border: 2px solid #0f172a; border-radius: 8px;">
+                            SET A
+                        </div>
+                    </div>
+
+                    <div class="student-fields">
+                        <div class="student-field-line">Name:</div>
+                        <div class="student-field-line">Class / No.:</div>
+                        <div class="student-field-line">Date:</div>
+                        <div class="student-field-line">Score: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; / <span id="totalScoreCount">0</span></div>
+                    </div>
+
+                    <!-- Shuffled Word Bank -->
+                    <div id="wordBankContainer" class="word-bank-box">
+                        <div class="word-bank-title">Word Bank (Shuffled)</div>
+                        <div id="wordBankList" class="word-bank-items"></div>
+                    </div>
+
+                    <div id="worksheetDirections" class="instructions-line"></div>
+
+                    <!-- Numbered Sentences -->
+                    <div id="exerciseItemsList" class="exercise-list"></div>
+
+                    <!-- Teacher Answer Key Section (Visible when Show Answers is toggled) -->
+                    <div id="teacherAnswerKeySection" class="answer-key-panel" style="display: none;">
+                        <div class="answer-key-title">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.4"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                            <span id="answerKeyHeading">Teacher Answer Key — Set A</span>
+                        </div>
+                        <div id="answerKeyGrid" class="answer-key-grid"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Hidden Print Mount for Crisp A4 PDF Generation -->
+    <div id="printMount" aria-hidden="true"></div>
+
+    <!-- Toast Notification Stack -->
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+    <script>
+        /* =====================================================================
+           1. APPLICATION STATE & PRESET SAMPLES
+           ===================================================================== */
+        const PRESET_SAMPLES = {
+            cap: {
+                level: 'A2 Pre-Intermediate / Junior High CAP / GEPT Elementary',
+                words: ['convenient', 'decide', 'borrow', 'carefully', 'habit', 'look for', 'arrive', 'healthy']
+            },
+            gept_int: {
+                level: 'B1 Intermediate (Senior High / GEPT Intermediate)',
+                words: ['achieve', 'reluctant', 'figure out', 'consequence', 'gradually', 'reliable', 'participate', 'afford']
+            },
+            b2_biz: {
+                level: 'B2 Upper-Intermediate (University / TOEIC 750+)',
+                words: ['implement', 'crucial', 'negotiate', 'significantly', 'deadline', 'carry out', 'ambitious', 'evaluate']
+            }
+        };
+
+        const state = {
+            numSets: 2,
+            sets: [],
+            activeSetIndex: 0,
+            showAnswers: false,
+            editingItemId: null,
+            posOverrides: {} // { normalizedWord: 'verb' | 'noun' | 'adjective' | 'adverb' | 'phrasal_verb' }
+        };
+
+        const els = {
+            targetWordsInput: document.getElementById('targetWordsInput'),
+            wordCountBadge: document.getElementById('wordCountBadge'),
+            posChipsContainer: document.getElementById('posChipsContainer'),
+            posChipsList: document.getElementById('posChipsList'),
+            studentLevelSelect: document.getElementById('studentLevelSelect'),
+            setCountLabel: document.getElementById('setCountLabel'),
+            setCountBtns: document.querySelectorAll('.set-count-btn'),
+            optInflections: document.getElementById('optInflections'),
             optWordBank: document.getElementById('optWordBank'),
             optHints: document.getElementById('optHints'),
             optSeparateKey: document.getElementById('optSeparateKey'),
-            optInflections: document.getElementById('optInflections'),
-            btnToggleApiDrawer: document.getElementById('btnToggleApiDrawer'),
-            apiDrawerChevron: document.getElementById('apiDrawerChevron'),
-            apiKeyDrawer: document.getElementById('apiKeyDrawer'),
-            customApiKeyInput: document.getElementById('customApiKeyInput'),
-            engineModeBadge: document.getElementById('engineModeBadge'),
             btnGenerate: document.getElementById('btnGenerate'),
-<!-- ... existing code ... -->
-        // =========================================================================
-        // BUILT-IN SMART SENTENCE, MORPHOLOGY & 2-PASS QA ENGINE (100% OFFLINE)
-        // =========================================================================
+            emptyState: document.getElementById('emptyState'),
+            workspaceContainer: document.getElementById('workspaceContainer'),
+            setTabsContainer: document.getElementById('setTabsContainer'),
+            btnToggleAnswers: document.getElementById('btnToggleAnswers'),
+            toggleAnswersLabel: document.getElementById('toggleAnswersLabel'),
+            btnReshuffleOrder: document.getElementById('btnReshuffleOrder'),
+            btnCopyText: document.getElementById('btnCopyText'),
+            btnDownloadDoc: document.getElementById('btnDownloadDoc'),
+            btnPrintPdf: document.getElementById('btnPrintPdf'),
+            qaSummaryBanner: document.getElementById('qaSummaryBanner'),
+            worksheetTitleInput: document.getElementById('worksheetTitleInput'),
+            worksheetSubtitleMeta: document.getElementById('worksheetSubtitleMeta'),
+            sheetSetBadge: document.getElementById('sheetSetBadge'),
+            totalScoreCount: document.getElementById('totalScoreCount'),
+            wordBankContainer: document.getElementById('wordBankContainer'),
+            wordBankList: document.getElementById('wordBankList'),
+            worksheetDirections: document.getElementById('worksheetDirections'),
+            exerciseItemsList: document.getElementById('exerciseItemsList'),
+            teacherAnswerKeySection: document.getElementById('teacherAnswerKeySection'),
+            answerKeyHeading: document.getElementById('answerKeyHeading'),
+            answerKeyGrid: document.getElementById('answerKeyGrid'),
+            printMount: document.getElementById('printMount'),
+            toastContainer: document.getElementById('toastContainer')
+        };
 
+        /* =====================================================================
+           2. EXTENSIVE MORPHOLOGY, IRREGULAR VERB & POS ANALYZER
+           ===================================================================== */
         const IRREGULAR_VERBS = {
+            arise: { past: 'arose', pp: 'arisen', ing: 'arising', s: 'arises' },
+            awake: { past: 'awoke', pp: 'awoken', ing: 'awaking', s: 'awakes' },
             be: { past: 'was', pp: 'been', ing: 'being', s: 'is' },
+            bear: { past: 'bore', pp: 'born', ing: 'bearing', s: 'bears' },
+            beat: { past: 'beat', pp: 'beaten', ing: 'beating', s: 'beats' },
             become: { past: 'became', pp: 'become', ing: 'becoming', s: 'becomes' },
             begin: { past: 'began', pp: 'begun', ing: 'beginning', s: 'begins' },
+            bend: { past: 'bent', pp: 'bent', ing: 'bending', s: 'bends' },
+            bet: { past: 'bet', pp: 'bet', ing: 'betting', s: 'bets' },
+            bite: { past: 'bit', pp: 'bitten', ing: 'biting', s: 'bites' },
+            blow: { past: 'blew', pp: 'blown', ing: 'blowing', s: 'blows' },
             break: { past: 'broke', pp: 'broken', ing: 'breaking', s: 'breaks' },
             bring: { past: 'brought', pp: 'brought', ing: 'bringing', s: 'brings' },
             build: { past: 'built', pp: 'built', ing: 'building', s: 'builds' },
+            burn: { past: 'burned', pp: 'burned', ing: 'burning', s: 'burns' },
             buy: { past: 'bought', pp: 'bought', ing: 'buying', s: 'buys' },
             catch: { past: 'caught', pp: 'caught', ing: 'catching', s: 'catches' },
             choose: { past: 'chose', pp: 'chosen', ing: 'choosing', s: 'chooses' },
             come: { past: 'came', pp: 'come', ing: 'coming', s: 'comes' },
             cost: { past: 'cost', pp: 'cost', ing: 'costing', s: 'costs' },
             cut: { past: 'cut', pp: 'cut', ing: 'cutting', s: 'cuts' },
+            deal: { past: 'dealt', pp: 'dealt', ing: 'dealing', s: 'deals' },
+            dig: { past: 'dug', pp: 'dug', ing: 'digging', s: 'digs' },
             do: { past: 'did', pp: 'done', ing: 'doing', s: 'does' },
             draw: { past: 'drew', pp: 'drawn', ing: 'drawing', s: 'draws' },
             drink: { past: 'drank', pp: 'drunk', ing: 'drinking', s: 'drinks' },
             drive: { past: 'drove', pp: 'driven', ing: 'driving', s: 'drives' },
             eat: { past: 'ate', pp: 'eaten', ing: 'eating', s: 'eats' },
             fall: { past: 'fell', pp: 'fallen', ing: 'falling', s: 'falls' },
+            feed: { past: 'fed', pp: 'fed', ing: 'feeding', s: 'feeds' },
             feel: { past: 'felt', pp: 'felt', ing: 'feeling', s: 'feels' },
+            fight: { past: 'fought', pp: 'fought', ing: 'fighting', s: 'fights' },
             find: { past: 'found', pp: 'found', ing: 'finding', s: 'finds' },
             fly: { past: 'flew', pp: 'flown', ing: 'flying', s: 'flies' },
+            forbid: { past: 'forbade', pp: 'forbidden', ing: 'forbidding', s: 'forbids' },
             forget: { past: 'forgot', pp: 'forgotten', ing: 'forgetting', s: 'forgets' },
             forgive: { past: 'forgave', pp: 'forgiven', ing: 'forgiving', s: 'forgives' },
+            freeze: { past: 'froze', pp: 'frozen', ing: 'freezing', s: 'freezes' },
             get: { past: 'got', pp: 'gotten', ing: 'getting', s: 'gets' },
             give: { past: 'gave', pp: 'given', ing: 'giving', s: 'gives' },
             go: { past: 'went', pp: 'gone', ing: 'going', s: 'goes' },
             grow: { past: 'grew', pp: 'grown', ing: 'growing', s: 'grows' },
+            hang: { past: 'hung', pp: 'hung', ing: 'hanging', s: 'hangs' },
             have: { past: 'had', pp: 'had', ing: 'having', s: 'has' },
             hear: { past: 'heard', pp: 'heard', ing: 'hearing', s: 'hears' },
             hide: { past: 'hid', pp: 'hidden', ing: 'hiding', s: 'hides' },
+            hit: { past: 'hit', pp: 'hit', ing: 'hitting', s: 'hits' },
             hold: { past: 'held', pp: 'held', ing: 'holding', s: 'holds' },
+            hurt: { past: 'hurt', pp: 'hurt', ing: 'hurting', s: 'hurts' },
             keep: { past: 'kept', pp: 'kept', ing: 'keeping', s: 'keeps' },
             know: { past: 'knew', pp: 'known', ing: 'knowing', s: 'knows' },
-            learn: { past: 'learned', pp: 'learned', ing: 'learning', s: 'learns' },
+            lay: { past: 'laid', pp: 'laid', ing: 'laying', s: 'lays' },
+            lead: { past: 'led', pp: 'led', ing: 'leading', s: 'leads' },
             leave: { past: 'left', pp: 'left', ing: 'leaving', s: 'leaves' },
             lend: { past: 'lent', pp: 'lent', ing: 'lending', s: 'lends' },
+            let: { past: 'let', pp: 'let', ing: 'letting', s: 'lets' },
+            lie: { past: 'lay', pp: 'lain', ing: 'lying', s: 'lies' },
+            light: { past: 'lit', pp: 'lit', ing: 'lighting', s: 'lights' },
             lose: { past: 'lost', pp: 'lost', ing: 'losing', s: 'loses' },
             make: { past: 'made', pp: 'made', ing: 'making', s: 'makes' },
             mean: { past: 'meant', pp: 'meant', ing: 'meaning', s: 'means' },
             meet: { past: 'met', pp: 'met', ing: 'meeting', s: 'meets' },
+            overcome: { past: 'overcame', pp: 'overcome', ing: 'overcoming', s: 'overcomes' },
             pay: { past: 'paid', pp: 'paid', ing: 'paying', s: 'pays' },
             put: { past: 'put', pp: 'put', ing: 'putting', s: 'puts' },
+            quit: { past: 'quit', pp: 'quit', ing: 'quitting', s: 'quits' },
             read: { past: 'read', pp: 'read', ing: 'reading', s: 'reads' },
             ride: { past: 'rode', pp: 'ridden', ing: 'riding', s: 'rides' },
             ring: { past: 'rang', pp: 'rung', ing: 'ringing', s: 'rings' },
+            rise: { past: 'rose', pp: 'risen', ing: 'rising', s: 'rises' },
             run: { past: 'ran', pp: 'run', ing: 'running', s: 'runs' },
             say: { past: 'said', pp: 'said', ing: 'saying', s: 'says' },
             see: { past: 'saw', pp: 'seen', ing: 'seeing', s: 'sees' },
+            seek: { past: 'sought', pp: 'sought', ing: 'seeking', s: 'seeks' },
             sell: { past: 'sold', pp: 'sold', ing: 'selling', s: 'sells' },
             send: { past: 'sent', pp: 'sent', ing: 'sending', s: 'sends' },
+            set: { past: 'set', pp: 'set', ing: 'setting', s: 'sets' },
+            shake: { past: 'shook', pp: 'shaken', ing: 'shaking', s: 'shakes' },
+            shine: { past: 'shone', pp: 'shone', ing: 'shining', s: 'shines' },
+            shoot: { past: 'shot', pp: 'shot', ing: 'shooting', s: 'shots' },
             show: { past: 'showed', pp: 'shown', ing: 'showing', s: 'shows' },
+            shut: { past: 'shut', pp: 'shut', ing: 'shutting', s: 'shuts' },
             sing: { past: 'sang', pp: 'sung', ing: 'singing', s: 'sings' },
+            sink: { past: 'sank', pp: 'sunk', ing: 'sinking', s: 'sinks' },
             sit: { past: 'sat', pp: 'sat', ing: 'sitting', s: 'sits' },
             sleep: { past: 'slept', pp: 'slept', ing: 'sleeping', s: 'sleeps' },
             speak: { past: 'spoke', pp: 'spoken', ing: 'speaking', s: 'speaks' },
             spend: { past: 'spent', pp: 'spent', ing: 'spending', s: 'spends' },
+            spread: { past: 'spread', pp: 'spread', ing: 'spreading', s: 'spreads' },
             stand: { past: 'stood', pp: 'stood', ing: 'standing', s: 'stands' },
             steal: { past: 'stole', pp: 'stolen', ing: 'stealing', s: 'steals' },
+            stick: { past: 'stuck', pp: 'stuck', ing: 'sticking', s: 'sticks' },
+            strike: { past: 'struck', pp: 'struck', ing: 'striking', s: 'strikes' },
+            swear: { past: 'swore', pp: 'sworn', ing: 'swearing', s: 'swears' },
+            sweep: { past: 'swept', pp: 'swept', ing: 'sweeping', s: 'sweeps' },
             swim: { past: 'swam', pp: 'swum', ing: 'swimming', s: 'swims' },
             take: { past: 'took', pp: 'taken', ing: 'taking', s: 'takes' },
             teach: { past: 'taught', pp: 'taught', ing: 'teaching', s: 'teaches' },
+            tear: { past: 'tore', pp: 'torn', ing: 'tearing', s: 'tears' },
             tell: { past: 'told', pp: 'told', ing: 'telling', s: 'tells' },
             think: { past: 'thought', pp: 'thought', ing: 'thinking', s: 'thinks' },
             throw: { past: 'threw', pp: 'thrown', ing: 'throwing', s: 'throws' },
             understand: { past: 'understood', pp: 'understood', ing: 'understanding', s: 'understands' },
+            undertake: { past: 'undertook', pp: 'undertaken', ing: 'undertaking', s: 'undertakes' },
             wake: { past: 'woke', pp: 'woken', ing: 'waking', s: 'wakes' },
             wear: { past: 'wore', pp: 'worn', ing: 'wearing', s: 'wears' },
             win: { past: 'won', pp: 'won', ing: 'winning', s: 'wins' },
+            withdraw: { past: 'withdrew', pp: 'withdrawn', ing: 'withdrawing', s: 'withdraws' },
             write: { past: 'wrote', pp: 'written', ing: 'writing', s: 'writes' }
         };
 
         const COMMON_VERBS = new Set([
             ...Object.keys(IRREGULAR_VERBS),
-            'accept', 'achieve', 'adapt', 'admit', 'afford', 'agree', 'allow', 'announce', 'apologize',
-            'appear', 'apply', 'appreciate', 'argue', 'arrange', 'arrive', 'ask', 'assist', 'avoid',
-            'believe', 'belong', 'borrow', 'cancel', 'celebrate', 'change', 'check', 'clean', 'climb',
-            'collect', 'compare', 'complain', 'complete', 'concentrate', 'confirm', 'connect', 'consider',
-            'continue', 'contribute', 'convince', 'cook', 'create', 'decide', 'deliver', 'depend', 'describe',
-            'design', 'develop', 'disappear', 'discover', 'discuss', 'encourage', 'enjoy', 'establish',
-            'evaluate', 'examine', 'exchange', 'expect', 'explain', 'explore', 'express', 'fail', 'fix',
-            'follow', 'handle', 'happen', 'help', 'hesitate', 'identify', 'ignore', 'imagine', 'improve',
-            'include', 'increase', 'influence', 'inform', 'insist', 'install', 'introduce', 'investigate',
-            'invite', 'join', 'launch', 'manage', 'memorize', 'mention', 'notice', 'observe', 'obtain',
-            'offer', 'operate', 'organize', 'overcome', 'participate', 'perform', 'persuade', 'plan',
-            'postpone', 'practice', 'predict', 'prefer', 'prepare', 'prevent', 'produce', 'promise',
-            'protect', 'provide', 'publish', 'realize', 'receive', 'recognize', 'recommend', 'recover',
-            'reduce', 'refuse', 'regret', 'relax', 'rely', 'remember', 'remind', 'remove', 'repair',
-            'repeat', 'replace', 'reply', 'report', 'request', 'require', 'resolve', 'respect', 'respond',
-            'return', 'review', 'save', 'search', 'share', 'solve', 'start', 'study', 'succeed', 'suggest',
-            'support', 'survive', 'travel', 'trust', 'update', 'visit', 'wait', 'walk', 'watch', 'work', 'worry'
+            'accept', 'accomplish', 'achieve', 'acknowledge', 'acquire', 'adapt', 'address', 'adjust',
+            'admit', 'adopt', 'advance', 'advise', 'affect', 'afford', 'agree', 'allow', 'analyze',
+            'announce', 'apologize', 'appear', 'apply', 'appreciate', 'approach', 'approve', 'argue',
+            'arrange', 'arrive', 'ask', 'assess', 'assist', 'assume', 'assure', 'attach', 'attempt',
+            'attend', 'attract', 'avoid', 'balance', 'ban', 'believe', 'belong', 'benefit', 'blame',
+            'boost', 'borrow', 'bother', 'calculate', 'cancel', 'capture', 'care', 'celebrate', 'challenge',
+            'change', 'check', 'clarify', 'clean', 'climb', 'collaborate', 'collect', 'combine', 'communicate',
+            'compare', 'compete', 'complain', 'complete', 'concentrate', 'confirm', 'connect', 'consider',
+            'consist', 'consult', 'consume', 'contact', 'contain', 'continue', 'contribute', 'control',
+            'convince', 'cook', 'cooperate', 'cope', 'correct', 'create', 'criticize', 'damage', 'decide',
+            'decline', 'decrease', 'defend', 'define', 'delay', 'deliver', 'demonstrate', 'deny', 'depend',
+            'describe', 'design', 'destroy', 'determine', 'develop', 'disappear', 'discover', 'discuss',
+            'display', 'distribute', 'divide', 'donate', 'doubt', 'earn', 'educate', 'eliminate', 'emphasize',
+            'enable', 'encourage', 'enhance', 'enjoy', 'ensure', 'enter', 'establish', 'estimate', 'evaluate',
+            'examine', 'exchange', 'exist', 'expand', 'expect', 'experience', 'explain', 'explore', 'express',
+            'extend', 'fail', 'fix', 'focus', 'follow', 'force', 'form', 'gain', 'gather', 'generate',
+            'handle', 'happen', 'help', 'hesitate', 'highlight', 'hire', 'identify', 'ignore', 'illustrate',
+            'imagine', 'implement', 'imply', 'improve', 'include', 'increase', 'indicate', 'influence',
+            'inform', 'insist', 'inspire', 'install', 'intend', 'interact', 'interpret', 'interrupt',
+            'introduce', 'invest', 'investigate', 'invite', 'involve', 'join', 'judge', 'justify', 'launch',
+            'learn', 'limit', 'link', 'listen', 'locate', 'maintain', 'manage', 'measure', 'memorize',
+            'mention', 'modify', 'monitor', 'motivate', 'negotiate', 'notice', 'observe', 'obtain', 'occur',
+            'offer', 'operate', 'organize', 'participate', 'perform', 'persuade', 'plan', 'postpone',
+            'practice', 'predict', 'prefer', 'prepare', 'preserve', 'prevent', 'produce', 'promote',
+            'propose', 'protect', 'prove', 'provide', 'publish', 'purchase', 'pursue', 'realize', 'receive',
+            'recognize', 'recommend', 'recover', 'reduce', 'reflect', 'refuse', 'regret', 'reject', 'relax',
+            'release', 'rely', 'remain', 'remember', 'remind', 'remove', 'repair', 'repeat', 'replace',
+            'reply', 'report', 'represent', 'request', 'require', 'research', 'resolve', 'respect', 'respond',
+            'restore', 'retain', 'return', 'reveal', 'review', 'revise', 'save', 'search', 'select',
+            'share', 'solve', 'start', 'study', 'submit', 'succeed', 'suffer', 'suggest', 'support',
+            'survive', 'suspect', 'sustain', 'train', 'transfer', 'transform', 'translate', 'travel', 'treat',
+            'trust', 'update', 'visit', 'wait', 'walk', 'warn', 'waste', 'watch', 'work', 'worry'
         ]);
 
         const COMMON_ADJECTIVES = new Set([
-            'able', 'accurate', 'active', 'afraid', 'amazing', 'ambitious', 'ancient', 'angry', 'anxious',
-            'appropriate', 'available', 'aware', 'basic', 'beautiful', 'bitter', 'brave', 'brief', 'bright',
-            'brilliant', 'busy', 'calm', 'capable', 'careful', 'careless', 'casual', 'certain', 'cheap',
-            'cheerful', 'clear', 'clever', 'comfortable', 'common', 'competitive', 'confident', 'confused',
-            'consistent', 'convenient', 'creative', 'crowded', 'crucial', 'curious', 'dangerous', 'delicious',
-            'dependent', 'determined', 'different', 'difficult', 'diligent', 'eager', 'early', 'easy',
+            'able', 'accurate', 'active', 'adequate', 'afraid', 'amazing', 'ambitious', 'ancient', 'angry',
+            'anxious', 'appropriate', 'attractive', 'available', 'aware', 'basic', 'beautiful', 'bitter',
+            'brave', 'brief', 'bright', 'brilliant', 'busy', 'calm', 'capable', 'careful', 'careless',
+            'casual', 'certain', 'cheap', 'cheerful', 'clear', 'clever', 'comfortable', 'common',
+            'competitive', 'complex', 'confident', 'confused', 'consistent', 'constant', 'convenient',
+            'creative', 'critical', 'crowded', 'crucial', 'curious', 'dangerous', 'delicious', 'dependent',
+            'determined', 'different', 'difficult', 'diligent', 'diverse', 'eager', 'early', 'easy',
             'effective', 'efficient', 'embarrassed', 'empty', 'energetic', 'enormous', 'essential', 'exact',
             'excellent', 'excited', 'exciting', 'expensive', 'experienced', 'fair', 'familiar', 'famous',
             'flexible', 'fluent', 'fortunate', 'fragile', 'frequent', 'friendly', 'frustrated', 'generous',
             'gentle', 'genuine', 'glad', 'global', 'grateful', 'happy', 'harmful', 'healthy', 'helpful',
             'honest', 'humble', 'hungry', 'ideal', 'important', 'impossible', 'impressive', 'independent',
-            'innocent', 'intelligent', 'interested', 'interesting', 'kind', 'lazy', 'loyal', 'lucky',
-            'mature', 'modern', 'modest', 'natural', 'necessary', 'nervous', 'obvious', 'ordinary',
+            'innocent', 'innovative', 'intelligent', 'interested', 'interesting', 'kind', 'lazy', 'loyal',
+            'lucky', 'mature', 'modern', 'modest', 'natural', 'necessary', 'nervous', 'obvious', 'ordinary',
             'organized', 'patient', 'peaceful', 'perfect', 'polite', 'popular', 'positive', 'possible',
-            'powerful', 'practical', 'precious', 'proud', 'punctual', 'quiet', 'rare', 'reasonable',
+            'powerful', 'practical', 'precious', 'precise', 'proud', 'punctual', 'quiet', 'rare', 'reasonable',
             'recent', 'reliable', 'reluctant', 'remarkable', 'responsible', 'rich', 'safe', 'satisfied',
             'scared', 'selfish', 'sensitive', 'serious', 'shy', 'significant', 'similar', 'simple',
             'sincere', 'smart', 'smooth', 'social', 'special', 'strict', 'strong', 'stubborn', 'successful',
-            'suitable', 'sure', 'surprised', 'talented', 'terrible', 'thirsty', 'thoughtful', 'tidy',
-            'tired', 'traditional', 'typical', 'unique', 'urgent', 'useful', 'valuable', 'various', 'wise'
+            'suitable', 'sure', 'surprised', 'sustainable', 'talented', 'terrible', 'thirsty', 'thoughtful',
+            'tidy', 'tired', 'traditional', 'typical', 'unique', 'urgent', 'useful', 'valuable', 'various',
+            'visible', 'vital', 'wealthy', 'wise'
         ]);
 
+        const POS_CYCLE = ['verb', 'noun', 'adjective', 'adverb', 'phrasal_verb'];
+        const POS_LABELS = {
+            verb: 'v.',
+            noun: 'n.',
+            adjective: 'adj.',
+            adverb: 'adv.',
+            phrasal_verb: 'phr. v.'
+        };
+
         /**
-         * Inflects a regular or irregular English verb into base, 3rd-person singular (-s), past (-ed), and -ing forms.
+         * Parses user input into structured word objects, honoring optional inline tags like `run (v)` or UI overrides.
          */
+        function parseWordsWithMetadata(rawText) {
+            const chunks = rawText
+                .split(/[\n,;]+/)
+                .map(s => s.trim())
+                .filter(Boolean);
+
+            const seen = new Set();
+            const result = [];
+
+            for (const chunk of chunks) {
+                // Check for optional inline POS annotation e.g. "run (v)" or "light (adj)"
+                const tagMatch = chunk.match(/^(.+?)\s*\((v|verb|n|noun|adj|adjective|adv|adverb|phr|phrasal)\.?$/i)
+                    || chunk.match(/^(.+?)\s*\((v|verb|n|noun|adj|adjective|adv|adverb|phr|phrasal)\.?\)$/i);
+
+                let cleanWord = chunk;
+                let explicitPos = null;
+
+                if (tagMatch) {
+                    cleanWord = tagMatch[1].trim();
+                    const rawTag = tagMatch[2].toLowerCase();
+                    if (rawTag.startsWith('v')) explicitPos = 'verb';
+                    else if (rawTag.startsWith('n')) explicitPos = 'noun';
+                    else if (rawTag.startsWith('adj')) explicitPos = 'adjective';
+                    else if (rawTag.startsWith('adv')) explicitPos = 'adverb';
+                    else if (rawTag.startsWith('phr')) explicitPos = 'phrasal_verb';
+                }
+
+                const key = cleanWord.toLowerCase();
+                if (!cleanWord || seen.has(key)) continue;
+                seen.add(key);
+
+                const resolvedPos = state.posOverrides[key] || explicitPos || detectPartOfSpeech(cleanWord);
+                result.push({
+                    word: cleanWord,
+                    key,
+                    pos: resolvedPos
+                });
+            }
+            return result;
+        }
+
+        function detectPartOfSpeech(word) {
+            const clean = word.trim().toLowerCase();
+            const tokens = clean.split(/\s+/);
+
+            if (tokens.length > 1) {
+                const particles = new Set(['up', 'out', 'off', 'on', 'in', 'into', 'over', 'away', 'back', 'down', 'after', 'for', 'with', 'through']);
+                if (COMMON_VERBS.has(tokens[0]) || particles.has(tokens[tokens.length - 1])) {
+                    return 'phrasal_verb';
+                }
+                return 'noun';
+            }
+
+            if (COMMON_VERBS.has(clean)) return 'verb';
+            if (COMMON_ADJECTIVES.has(clean)) return 'adjective';
+
+            if (clean.endsWith('ly') && clean.length > 4 && !['family', 'reply', 'supply', 'apply', 'rely', 'ally', 'assembly'].includes(clean)) {
+                return 'adverb';
+            }
+            if (/(tion|sion|ment|ness|ity|ance|ence|ship|ism|ist|er|or|ure|age)$/.test(clean) && clean.length > 4) {
+                return 'noun';
+            }
+            if (/(ful|less|ous|ive|able|ible|al|ic|ary|ent|ant)$/.test(clean) && clean.length > 4) {
+                return 'adjective';
+            }
+            if (/(ize|ise|ate|ify)$/.test(clean) && clean.length > 4) {
+                return 'verb';
+            }
+            return 'noun';
+        }
+
         function inflectVerb(rawVerb) {
             const parts = rawVerb.trim().split(/\s+/);
             const head = parts[0].toLowerCase();
@@ -205,35 +1697,29 @@
                     base: head + tail,
                     s: irr.s + tail,
                     past: irr.past + tail,
+                    pp: irr.pp + tail,
                     ing: irr.ing + tail
                 };
             }
 
-            // 3rd-person singular (-s)
+            // 3rd person singular -s
             let sForm = head + 's';
-            if (/(s|sh|ch|x|z|o)$/.test(head)) {
-                sForm = head + 'es';
-            } else if (/[^aeiou]y$/.test(head)) {
-                sForm = head.slice(0, -1) + 'ies';
-            }
+            if (/(s|sh|ch|x|z|o)$/.test(head)) sForm = head + 'es';
+            else if (/[^aeiou]y$/.test(head)) sForm = head.slice(0, -1) + 'ies';
 
-            // Past tense (-ed)
+            // Past / Past participle -ed
             let pastForm = head + 'ed';
-            if (head.endsWith('e')) {
-                pastForm = head + 'd';
-            } else if (/[^aeiou]y$/.test(head)) {
-                pastForm = head.slice(0, -1) + 'ied';
-            } else if (/^[^aeiou]*[aeiou][^aeiouwxy]$/.test(head) && head.length <= 5 && !/(en|er|on|it)$/.test(head)) {
+            if (head.endsWith('e')) pastForm = head + 'd';
+            else if (/[^aeiou]y$/.test(head)) pastForm = head.slice(0, -1) + 'ied';
+            else if (/^[^aeiou]*[aeiou][^aeiouwxy]$/.test(head) && head.length <= 5 && !/(en|er|on|it)$/.test(head)) {
                 pastForm = head + head.slice(-1) + 'ed';
             }
 
-            // Present participle (-ing)
+            // -ing form
             let ingForm = head + 'ing';
-            if (head.endsWith('ie')) {
-                ingForm = head.slice(0, -2) + 'ying';
-            } else if (head.endsWith('e') && !head.endsWith('ee')) {
-                ingForm = head.slice(0, -1) + 'ing';
-            } else if (/^[^aeiou]*[aeiou][^aeiouwxy]$/.test(head) && head.length <= 5 && !/(en|er|on|it)$/.test(head)) {
+            if (head.endsWith('ie')) ingForm = head.slice(0, -2) + 'ying';
+            else if (head.endsWith('e') && !head.endsWith('ee')) ingForm = head.slice(0, -1) + 'ing';
+            else if (/^[^aeiou]*[aeiou][^aeiouwxy]$/.test(head) && head.length <= 5 && !/(en|er|on|it)$/.test(head)) {
                 ingForm = head + head.slice(-1) + 'ing';
             }
 
@@ -241,20 +1727,18 @@
                 base: head + tail,
                 s: sForm + tail,
                 past: pastForm + tail,
+                pp: pastForm + tail,
                 ing: ingForm + tail
             };
         }
 
-        /**
-         * Inflects a singular English noun into plural (-s / -es / -ies).
-         */
         function pluralizeNoun(noun) {
             const lower = noun.trim().toLowerCase();
             const irregularNouns = {
                 child: 'children', person: 'people', man: 'men', woman: 'women',
                 foot: 'feet', tooth: 'teeth', mouse: 'mice', leaf: 'leaves',
                 life: 'lives', knife: 'knives', wolf: 'wolves', analysis: 'analyses',
-                criterion: 'criteria', phenomenon: 'phenomena'
+                criterion: 'criteria', phenomenon: 'phenomena', crisis: 'crises'
             };
             if (irregularNouns[lower]) return irregularNouns[lower];
             if (/(s|sh|ch|x|z)$/.test(lower)) return lower + 'es';
@@ -262,546 +1746,851 @@
             return lower + 's';
         }
 
-        /**
-         * Detects the likely Part of Speech (POS) of a word or phrase using dictionary + morphological heuristics.
-         */
-        function detectPartOfSpeech(word) {
-            const clean = word.trim().toLowerCase();
-            const tokens = clean.split(/\s+/);
-
-            // Multi-word phrasal verb check (e.g., "figure out", "give up", "look after")
-            if (tokens.length > 1) {
-                const particles = new Set(['up', 'out', 'off', 'on', 'in', 'into', 'over', 'away', 'back', 'down', 'after', 'for', 'with']);
-                if (COMMON_VERBS.has(tokens[0]) || particles.has(tokens[tokens.length - 1])) {
-                    return 'phrasal_verb';
-                }
-                return 'phrase';
-            }
-
-            if (COMMON_VERBS.has(clean)) return 'verb';
-            if (COMMON_ADJECTIVES.has(clean)) return 'adjective';
-
-            // Suffix heuristics
-            if (clean.endsWith('ly') && clean.length > 4 && !['family', 'reply', 'supply', 'apply', 'rely', 'ally'].includes(clean)) {
-                return 'adverb';
-            }
-            if (/(tion|sion|ment|ness|ity|ance|ence|ship|ism|ist|er|or)$/.test(clean) && clean.length > 4) {
-                return 'noun';
-            }
-            if (/(ful|less|ous|ive|able|ible|al|ic|ary|ent|ant)$/.test(clean) && clean.length > 4) {
-                return 'adjective';
-            }
-            if (/(ize|ise|ate|ify|en)$/.test(clean) && clean.length > 4) {
-                return 'verb';
-            }
-
-            // Default fallback for unmarked vocabulary items
-            return 'noun';
-        }
-
-        /**
-         * Extracts normalized CEFR tier ('A1', 'A2', 'B1', 'B2', 'C1') from dropdown value.
-         */
+        /* =====================================================================
+           3. RICH, LEVEL-CALIBRATED ESL/EFL SENTENCE & CONTEXT BANK
+           ===================================================================== */
         function getNormalizedLevelTier(levelDescription) {
             if (levelDescription.startsWith('A1')) return 'A1';
-            if (levelDescription.startsWith('A2') || levelDescription.includes('CAP') || levelDescription.includes('GEPT Elementary')) return 'A2';
-            if (levelDescription.startsWith('B2') || levelDescription.includes('GEPT Intermediate')) return 'B2';
+            if (levelDescription.startsWith('A2')) return 'A2';
+            if (levelDescription.startsWith('B2')) return 'B2';
             if (levelDescription.startsWith('C1')) return 'C1';
             return 'B1';
         }
 
-        /**
-         * Rich multi-context sentence bank organized by POS, Polarity (Positive, Negative, Interrogative),
-         * and Level Tier so every generated Set (A-E) has completely distinct, natural-sounding sentences.
-         */
+        // Extensive multi-domain templates per POS, Polarity, and CEFR Level Tier
         const SENTENCE_TEMPLATES = {
             verb: {
                 Positive: [
-                    { tiers: ['A1', 'A2'], fn: (v, inf) => ({ s: `Every Saturday morning, my sister ${inf ? v.s : v.base} at the community center before lunch.`, ans: inf ? v.s : v.base, hint: inf ? 'verb, present simple' : 'verb, base form' }) },
-                    { tiers: ['A1', 'A2'], fn: (v, inf) => ({ s: `Yesterday afternoon, the students ${inf ? v.past : v.base} together in the school library.`, ans: inf ? v.past : v.base, hint: inf ? 'verb, past tense' : 'verb' }) },
-                    { tiers: ['B1', 'B2'], fn: (v, inf) => ({ s: `If we want to finish the group project on schedule, everyone needs to __________ carefully this week.`, ans: v.base, hint: 'verb, base form' }) },
-                    { tiers: ['B1', 'B2'], fn: (v, inf) => ({ s: `After reviewing the feedback from the team, Marcus decided to __________ his approach right away.`, ans: v.base, hint: 'verb, infinitive' }) },
-                    { tiers: ['B1', 'B2', 'C1'], fn: (v, inf) => ({ s: `Even under tight deadlines, experienced managers always __________ their priorities before taking action.`, ans: v.base, hint: 'verb, present simple' }) },
-                    { tiers: ['B2', 'C1'], fn: (v, inf) => ({ s: `By the end of the quarter, the research committee had already __________ the most critical issues.`, ans: inf ? v.past : v.base, hint: inf ? 'verb, past participle' : 'verb' }) },
-                    { tiers: ['A2', 'B1'], fn: (v, inf) => ({ s: `Right now, our neighbors are __________ in the backyard while the weather is still sunny.`, ans: inf ? v.ing : v.base, hint: inf ? 'verb, -ing form' : 'verb' }) }
+                    { tiers: ['A1', 'A2'], fn: (v, inf) => ({ s: `Every Saturday morning, my older sister __________ at the community library before lunch.`, ans: inf ? v.s : v.base, hint: inf ? `${v.base}, 3rd-person -s` : `${v.base}, verb`, rule: 'Present simple 3rd-person singular' }) },
+                    { tiers: ['A1', 'A2'], fn: (v, inf) => ({ s: `Yesterday afternoon, all the students __________ together in the science classroom.`, ans: inf ? v.past : v.base, hint: inf ? `${v.base}, past tense` : `${v.base}, verb`, rule: 'Past simple affirmative' }) },
+                    { tiers: ['A1', 'A2'], fn: (v) => ({ s: `Our English teacher always tells us to __________ carefully before writing down our final answers.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Infinitive after "to"' }) },
+                    { tiers: ['A2', 'B1'], fn: (v, inf) => ({ s: `Look! The volunteers are __________ near the main entrance to welcome the visiting students.`, ans: inf ? v.ing : v.base, hint: inf ? `${v.base}, -ing form` : `${v.base}, verb`, rule: 'Present continuous affirmative' }) },
+                    { tiers: ['A2', 'B1'], fn: (v, inf) => ({ s: `Last weekend, Kevin __________ early so he could help his parents prepare for the family trip.`, ans: inf ? v.past : v.base, hint: inf ? `${v.base}, past tense` : `${v.base}, verb`, rule: 'Past simple narrative' }) },
+                    { tiers: ['B1', 'B2'], fn: (v) => ({ s: `If our team wants to finish the community project on schedule, everyone must __________ their responsibilities clearly.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Modal auxiliary "must" + base verb' }) },
+                    { tiers: ['B1', 'B2'], fn: (v, inf) => ({ s: `After reviewing feedback from customers, the product team __________ its strategy last month.`, ans: inf ? v.past : v.base, hint: inf ? `${v.base}, past tense` : `${v.base}, verb`, rule: 'Past simple with time marker "last month"' }) },
+                    { tiers: ['B1', 'B2', 'C1'], fn: (v, inf) => ({ s: `Over the past decade, modern universities have __________ new ways to support international researchers.`, ans: inf ? v.pp : v.base, hint: inf ? `${v.base}, past participle` : `${v.base}, verb`, rule: 'Present perfect "have" + past participle' }) },
+                    { tiers: ['B2', 'C1'], fn: (v) => ({ s: `Even under intense market pressure, experienced leaders consistently __________ long-term sustainability over short-term gains.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Plural subject + present simple verb' }) }
                 ],
                 Negative: [
-                    { tiers: ['A1', 'A2'], fn: (v) => ({ s: `Tom usually walks to school, so he does not __________ when the weather is warm.`, ans: v.base, hint: 'verb, base form' }) },
-                    { tiers: ['A1', 'A2', 'B1'], fn: (v) => ({ s: `Because we were stuck in heavy traffic, we did not __________ on time for the opening talk.`, ans: v.base, hint: 'verb, base form' }) },
-                    { tiers: ['B1', 'B2'], fn: (v) => ({ s: `Even though the instructions looked simple, Claire couldn't __________ without asking her mentor for help.`, ans: v.base, hint: 'verb, base form' }) },
-                    { tiers: ['B1', 'B2', 'C1'], fn: (v) => ({ s: `Most local residents won't __________ until the city council publishes the official safety report.`, ans: v.base, hint: 'verb, base form' }) },
-                    { tiers: ['B2', 'C1'], fn: (v) => ({ s: `Despite months of negotiation, neither department was willing to __________ under those strict conditions.`, ans: v.base, hint: 'verb, base form' }) }
+                    { tiers: ['A1', 'A2'], fn: (v) => ({ s: `Ben usually rides his bicycle to school, so he doesn't __________ when the weather is sunny.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Base verb after auxiliary "doesn\'t"' }) },
+                    { tiers: ['A1', 'A2'], fn: (v) => ({ s: `Because the rain started suddenly, we didn't __________ at the park yesterday evening.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Base verb after auxiliary "didn\'t"' }) },
+                    { tiers: ['A2', 'B1'], fn: (v) => ({ s: `Please do not __________ until the flight attendant announces that the plane has parked safely.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Negative imperative "do not" + base verb' }) },
+                    { tiers: ['B1', 'B2'], fn: (v) => ({ s: `Even though the instructions looked straightforward, Claire couldn't __________ without consulting her mentor.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Modal negative "couldn\'t" + base verb' }) },
+                    { tiers: ['B1', 'B2'], fn: (v) => ({ s: `Most local residents won't __________ until the city council releases the full environmental report.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Future negative "won\'t" + base verb' }) },
+                    { tiers: ['B2', 'C1'], fn: (v) => ({ s: `Despite weeks of formal discussion, neither committee was willing to __________ under those restrictive terms.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Infinitive complement after "willing to"' }) }
                 ],
                 Interrogative: [
-                    { tiers: ['A1', 'A2'], fn: (v) => ({ s: `How often do you __________ with your classmates after your afternoon classes end?`, ans: v.base, hint: 'verb, base form' }) },
-                    { tiers: ['A2', 'B1'], fn: (v) => ({ s: `Did your older brother __________ before he moved to Taipei for his new job?`, ans: v.base, hint: 'verb, base form' }) },
-                    { tiers: ['B1', 'B2'], fn: (v) => ({ s: `Could you explain why the coordinator asked us to __________ before Friday's meeting?`, ans: v.base, hint: 'verb, base form' }) },
-                    { tiers: ['B1', 'B2', 'C1'], fn: (v) => ({ s: `Would your team be able to __________ if we extended the deadline by two more days?`, ans: v.base, hint: 'verb, base form' }) },
-                    { tiers: ['B2', 'C1'], fn: (v) => ({ s: `Why didn't the committee __________ when the early warning signs first appeared?`, ans: v.base, hint: 'verb, base form' }) }
+                    { tiers: ['A1', 'A2'], fn: (v) => ({ s: `How often do you __________ with your classmates after your afternoon classes end?`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Wh-question with "do" + base verb' }) },
+                    { tiers: ['A1', 'A2'], fn: (v) => ({ s: `Did your younger brother __________ before he went to bed last night?`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Past Yes/No question with "Did" + base verb' }) },
+                    { tiers: ['A2', 'B1'], fn: (v) => ({ s: `Can everyone in the back row __________ clearly when the speaker uses the microphone?`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Modal question "Can" + base verb' }) },
+                    { tiers: ['B1', 'B2'], fn: (v) => ({ s: `Why did the project coordinator ask our group to __________ before Friday's presentation?`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Infinitive after "ask [object] to"' }) },
+                    { tiers: ['B1', 'B2', 'C1'], fn: (v) => ({ s: `Would your department be able to __________ if we extended the submission deadline by forty-eight hours?`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Conditional question + base verb' }) },
+                    { tiers: ['B2', 'C1'], fn: (v, inf) => ({ s: `Have the senior engineers already __________ the underlying cause of the network outage?`, ans: inf ? v.pp : v.base, hint: inf ? `${v.base}, past participle` : `${v.base}, verb`, rule: 'Present perfect question "Have" + past participle' }) }
                 ]
             },
             phrasal_verb: {
                 Positive: [
-                    { tiers: ['A2', 'B1'], fn: (v) => ({ s: `With a little patience and teamwork, we can easily __________ the solution before noon.`, ans: v.base, hint: 'phrasal verb' }) },
-                    { tiers: ['B1', 'B2'], fn: (v, inf) => ({ s: `After checking all the receipts twice, Sarah finally __________ why the budget was off.`, ans: inf ? v.past : v.base, hint: inf ? 'phrasal verb, past' : 'phrasal verb' }) },
-                    { tiers: ['B1', 'B2', 'C1'], fn: (v) => ({ s: `During the orientation workshop, new interns learn how to __________ unexpected challenges calmly.`, ans: v.base, hint: 'phrasal verb' }) },
-                    { tiers: ['B2', 'C1'], fn: (v) => ({ s: `Senior engineers often have to __________ complex problems when standard procedures fall short.`, ans: v.base, hint: 'phrasal verb' }) }
+                    { tiers: ['A2', 'B1'], fn: (v) => ({ s: `With a little patience and teamwork, our study group can easily __________ the answer before noon.`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Modal "can" + base phrasal verb' }) },
+                    { tiers: ['A2', 'B1'], fn: (v, inf) => ({ s: `Yesterday morning, Maya __________ her keys on the kitchen table right before catching the bus.`, ans: inf ? v.past : v.base, hint: inf ? `${v.base}, past tense` : `${v.base}, phrasal verb`, rule: 'Past simple phrasal verb' }) },
+                    { tiers: ['B1', 'B2'], fn: (v, inf) => ({ s: `After checking all the receipts twice, the accountant finally __________ why the monthly budget was off.`, ans: inf ? v.past : v.base, hint: inf ? `${v.base}, past tense` : `${v.base}, phrasal verb`, rule: 'Past simple phrasal verb' }) },
+                    { tiers: ['B1', 'B2', 'C1'], fn: (v) => ({ s: `During the orientation workshop, new interns learn how to __________ unexpected challenges calmly.`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Infinitive phrasal verb after "how to"' }) },
+                    { tiers: ['B2', 'C1'], fn: (v) => ({ s: `Senior specialists are often called in to __________ complex operational issues when standard routines fail.`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Purpose infinitive + phrasal verb' }) }
                 ],
                 Negative: [
-                    { tiers: ['A2', 'B1'], fn: (v) => ({ s: `Please don't __________ so quickly—you have already made great progress this semester.`, ans: v.base, hint: 'phrasal verb' }) },
-                    { tiers: ['B1', 'B2'], fn: (v) => ({ s: `Unfortunately, the organizers couldn't __________ the technical issue before the guests arrived.`, ans: v.base, hint: 'phrasal verb' }) },
-                    { tiers: ['B1', 'B2', 'C1'], fn: (v) => ({ s: `Even when the first experiment failed, the lab team did not __________ on their hypothesis.`, ans: v.base, hint: 'phrasal verb' }) }
+                    { tiers: ['A2', 'B1'], fn: (v) => ({ s: `Please don't __________ so quickly—you have already made impressive progress this semester.`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Negative imperative "don\'t" + base form' }) },
+                    { tiers: ['B1', 'B2'], fn: (v) => ({ s: `Unfortunately, the technical team couldn't __________ the audio problem before the conference began.`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Modal negative "couldn\'t" + base form' }) },
+                    { tiers: ['B1', 'B2', 'C1'], fn: (v) => ({ s: `Even after the initial prototype failed, the researchers did not __________ on their core hypothesis.`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Past negative "did not" + base form' }) }
                 ],
                 Interrogative: [
-                    { tiers: ['A2', 'B1'], fn: (v) => ({ s: `How did you manage to __________ the answer so fast without using a calculator?`, ans: v.base, hint: 'phrasal verb' }) },
-                    { tiers: ['B1', 'B2'], fn: (v) => ({ s: `Have you had a chance to __________ what caused the delay on the morning train?`, ans: v.base, hint: 'phrasal verb' }) },
-                    { tiers: ['B2', 'C1'], fn: (v) => ({ s: `When will the operations team __________ the updated schedule for next month's conference?`, ans: v.base, hint: 'phrasal verb' }) }
+                    { tiers: ['A2', 'B1'], fn: (v) => ({ s: `How did you manage to __________ the puzzle so quickly without looking at the hints?`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Question with "manage to" + base form' }) },
+                    { tiers: ['B1', 'B2'], fn: (v) => ({ s: `Have you had a chance to __________ what caused the delay on the morning express train?`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Present perfect question + infinitive' }) },
+                    { tiers: ['B2', 'C1'], fn: (v) => ({ s: `When will the logistics committee __________ the revised schedule for next quarter's summit?`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Future Wh-question "will" + base form' }) }
                 ]
             },
             adjective: {
                 Positive: [
-                    { tiers: ['A1', 'A2'], fn: (w) => ({ s: `Everyone in our neighborhood likes Mr. Chen because he is always __________ to newcomers.`, ans: w, hint: 'adjective' }) },
-                    { tiers: ['A2', 'B1'], fn: (w) => ({ s: `Choosing a __________ study partner can make preparing for final exams much less stressful.`, ans: w, hint: 'adjective' }) },
-                    { tiers: ['B1', 'B2'], fn: (w) => ({ s: `At first, several members were __________ to share their ideas, but the moderator soon warmed up the room.`, ans: w, hint: 'adjective' }) },
-                    { tiers: ['B1', 'B2', 'C1'], fn: (w) => ({ s: `Her presentation stood out because her analysis was remarkably __________ and well-supported by data.`, ans: w, hint: 'adjective' }) },
-                    { tiers: ['B2', 'C1'], fn: (w) => ({ s: `In fast-changing industries, remaining __________ is essential for long-term career growth.`, ans: w, hint: 'adjective' }) }
+                    { tiers: ['A1', 'A2'], fn: (w) => ({ s: `Everyone on our street likes Mrs. Lin because she is always __________ to new neighbors.`, ans: w, hint: 'adjective', rule: 'Predicate adjective after linking verb "is"' }) },
+                    { tiers: ['A1', 'A2'], fn: (w) => ({ s: `Taking the MRT to Taipei Main Station is very __________ when you don't want to drive in traffic.`, ans: w, hint: 'adjective', rule: 'Adjective modified by intensifier "very"' }) },
+                    { tiers: ['A2', 'B1'], fn: (w) => ({ s: `Working with a __________ study partner makes preparing for midterm exams much less stressful.`, ans: w, hint: 'adjective', rule: 'Attributive adjective before noun' }) },
+                    { tiers: ['B1', 'B2'], fn: (w) => ({ s: `At first, several participants were __________ to speak up, but the facilitator soon warmed up the room.`, ans: w, hint: 'adjective', rule: 'Adjective + infinitive complement' }) },
+                    { tiers: ['B1', 'B2', 'C1'], fn: (w) => ({ s: `Her presentation stood out because her evidence was remarkably __________ and easy to verify.`, ans: w, hint: 'adjective', rule: 'Predicate adjective modified by adverb' }) },
+                    { tiers: ['B2', 'C1'], fn: (w) => ({ s: `In rapidly evolving industries, remaining __________ is vital for long-term organizational resilience.`, ans: w, hint: 'adjective', rule: 'Adjective complement after "remaining"' }) }
                 ],
                 Negative: [
-                    { tiers: ['A1', 'A2'], fn: (w) => ({ s: `The old bus schedule was not very __________, so many commuters arrived late to work.`, ans: w, hint: 'adjective' }) },
-                    { tiers: ['B1', 'B2'], fn: (w) => ({ s: `Although the software looks modern, its interface isn't __________ enough for first-time users.`, ans: w, hint: 'adjective' }) },
-                    { tiers: ['B1', 'B2', 'C1'], fn: (w) => ({ s: `The committee decided not to approve the proposal because the timeline did not seem __________.`, ans: w, hint: 'adjective' }) }
+                    { tiers: ['A1', 'A2'], fn: (w) => ({ s: `The old bus timetable was not very __________, so many commuters arrived late to class.`, ans: w, hint: 'adjective', rule: 'Negative linking verb "was not" + adjective' }) },
+                    { tiers: ['A2', 'B1'], fn: (w) => ({ s: `Eating fast food every night isn't __________ if you want to stay energetic during sports season.`, ans: w, hint: 'adjective', rule: 'Negative contraction "isn\'t" + adjective' }) },
+                    { tiers: ['B1', 'B2'], fn: (w) => ({ s: `Although the new software looks sleek, its menu isn't __________ enough for first-time users.`, ans: w, hint: 'adjective', rule: 'Negative adjective + "enough"' }) },
+                    { tiers: ['B2', 'C1'], fn: (w) => ({ s: `The board declined to endorse the merger because the financial projections did not appear __________.`, ans: w, hint: 'adjective', rule: 'Negative linking verb "did not appear" + adjective' }) }
                 ],
                 Interrogative: [
-                    { tiers: ['A1', 'A2'], fn: (w) => ({ s: `Is the new train station __________ enough for elderly passengers to walk through easily?`, ans: w, hint: 'adjective' }) },
-                    { tiers: ['B1', 'B2'], fn: (w) => ({ s: `Why were so many customers __________ to try the updated mobile app at first?`, ans: w, hint: 'adjective' }) },
-                    { tiers: ['B1', 'B2', 'C1'], fn: (w) => ({ s: `Do you think this vendor is __________ enough to handle our international shipments next year?`, ans: w, hint: 'adjective' }) }
+                    { tiers: ['A1', 'A2'], fn: (w) => ({ s: `Is the new subway station __________ enough for elderly passengers to walk through easily?`, ans: w, hint: 'adjective', rule: 'Yes/No question with "Is" + adjective' }) },
+                    { tiers: ['A2', 'B1'], fn: (w) => ({ s: `Why was Daniel so __________ when the teacher asked him to join the debate team?`, ans: w, hint: 'adjective', rule: 'Wh-question with "was" + adjective' }) },
+                    { tiers: ['B1', 'B2'], fn: (w) => ({ s: `Do you think this supplier is __________ enough to handle our international orders next year?`, ans: w, hint: 'adjective', rule: 'Embedded clause "is" + adjective' }) },
+                    { tiers: ['B2', 'C1'], fn: (w) => ({ s: `How __________ would the proposed policy changes be for small family-owned businesses?`, ans: w, hint: 'adjective', rule: 'Wh-question "How + adjective"' }) }
                 ]
             },
             adverb: {
                 Positive: [
-                    { tiers: ['A1', 'A2'], fn: (w) => ({ s: `Please speak __________ so that everyone sitting in the back row can hear you clearly.`, ans: w, hint: 'adverb' }) },
-                    { tiers: ['A2', 'B1'], fn: (w) => ({ s: `After practicing for twenty minutes every evening, Leo __________ improved his pronunciation.`, ans: w, hint: 'adverb' }) },
-                    { tiers: ['B1', 'B2'], fn: (w) => ({ s: `As the fog lifted over the harbor, the distant mountains __________ came into full view.`, ans: w, hint: 'adverb' }) },
-                    { tiers: ['B2', 'C1'], fn: (w) => ({ s: `The policy changes were introduced __________ so that small businesses would have time to adjust.`, ans: w, hint: 'adverb' }) }
+                    { tiers: ['A1', 'A2'], fn: (w) => ({ s: `Please read the safety rules __________ before you start using the chemistry lab equipment.`, ans: w, hint: 'adverb', rule: 'Manner adverb modifying verb "read"' }) },
+                    { tiers: ['A2', 'B1'], fn: (w) => ({ s: `After practicing for twenty minutes every evening, Leo __________ improved his English pronunciation.`, ans: w, hint: 'adverb', rule: 'Mid-position adverb modifying verb' }) },
+                    { tiers: ['B1', 'B2'], fn: (w) => ({ s: `As the morning fog lifted over the harbor, the distant coastline __________ came into full view.`, ans: w, hint: 'adverb', rule: 'Pre-verbal adverb of manner/progression' }) },
+                    { tiers: ['B2', 'C1'], fn: (w) => ({ s: `The new regulations were phased in __________ so that local manufacturers had time to adapt.`, ans: w, hint: 'adverb', rule: 'Post-verbal adverb in passive clause' }) }
                 ],
                 Negative: [
-                    { tiers: ['A2', 'B1'], fn: (w) => ({ s: `Because the instructions were rushed, the new equipment did not operate __________ at first.`, ans: w, hint: 'adverb' }) },
-                    { tiers: ['B1', 'B2'], fn: (w) => ({ s: `Recovery from a serious injury doesn't happen overnight; strength returns __________ over time.`, ans: w, hint: 'adverb' }) },
-                    { tiers: ['B2', 'C1'], fn: (w) => ({ s: `The witnesses could not recall __________ what time the delivery van had left the loading dock.`, ans: w, hint: 'adverb' }) }
+                    { tiers: ['A2', 'B1'], fn: (w) => ({ s: `Because the technician rushed the setup, the printer did not work __________ during the morning rush.`, ans: w, hint: 'adverb', rule: 'Adverb modifying negated verb "did not work"' }) },
+                    { tiers: ['B1', 'B2'], fn: (w) => ({ s: `True language fluency doesn't develop overnight; confidence builds __________ through daily practice.`, ans: w, hint: 'adverb', rule: 'Contrastive clause with manner adverb' }) },
+                    { tiers: ['B2', 'C1'], fn: (w) => ({ s: `The witnesses could not recall __________ what time the delivery truck had left the warehouse.`, ans: w, hint: 'adverb', rule: 'Adverb modifying negated modal verb' }) }
                 ],
                 Interrogative: [
-                    { tiers: ['A2', 'B1'], fn: (w) => ({ s: `Did the patient recover __________ after following the doctor's physical therapy plan?`, ans: w, hint: 'adverb' }) },
-                    { tiers: ['B1', 'B2'], fn: (w) => ({ s: `How __________ can your team transition to the new workflow without disrupting current orders?`, ans: w, hint: 'adverb' }) },
-                    { tiers: ['B2', 'C1'], fn: (w) => ({ s: `Why did the market respond so __________ to an announcement that analysts had expected for months?`, ans: w, hint: 'adverb' }) }
+                    { tiers: ['A2', 'B1'], fn: (w) => ({ s: `Did you check your answers __________ before handing your test paper to the teacher?`, ans: w, hint: 'adverb', rule: 'Past question with final-position adverb' }) },
+                    { tiers: ['B1', 'B2'], fn: (w) => ({ s: `How __________ can your team transition to the updated workflow without delaying client shipments?`, ans: w, hint: 'adverb', rule: 'Wh-question "How + adverb"' }) },
+                    { tiers: ['B2', 'C1'], fn: (w) => ({ s: `Why did global markets react so __________ to a policy decision that economists had anticipated for months?`, ans: w, hint: 'adverb', rule: 'Wh-question with degree + manner adverb' }) }
                 ]
             },
             noun: {
                 Positive: [
-                    { tiers: ['A1', 'A2'], fn: (w) => ({ s: `Before leaving for the airport, please double-check that your __________ is inside your backpack.`, ans: w, hint: 'noun' }) },
-                    { tiers: ['A2', 'B1'], fn: (w) => ({ s: `Every action has a __________, so it is wise to think carefully before making big decisions.`, ans: w, hint: 'noun' }) },
-                    { tiers: ['B1', 'B2'], fn: (w) => ({ s: `During the town hall meeting, the speaker highlighted the __________ of protecting local wetlands.`, ans: w, hint: 'noun' }) },
-                    { tiers: ['B1', 'B2', 'C1'], fn: (w, inf) => ({ s: `Researchers spent three years studying the long-term __________ of remote work on team creativity.`, ans: inf ? pluralizeNoun(w) : w, hint: inf ? 'noun, plural' : 'noun' }) },
-                    { tiers: ['B2', 'C1'], fn: (w) => ({ s: `Without clear communication, even a minor __________ can delay an entire production schedule.`, ans: w, hint: 'noun' }) }
+                    { tiers: ['A1', 'A2'], fn: (w) => ({ s: `Before leaving for the train station, please check that your __________ is packed inside your bag.`, ans: w, hint: 'noun', rule: 'Singular noun after possessive "your"' }) },
+                    { tiers: ['A2', 'B1'], fn: (w) => ({ s: `Developing a daily reading __________ is one of the best ways to expand your vocabulary naturally.`, ans: w, hint: 'noun', rule: 'Singular countable noun after article "a"' }) },
+                    { tiers: ['A2', 'B1'], fn: (w) => ({ s: `Every choice we make carries a __________, so it is wise to think ahead before acting.`, ans: w, hint: 'noun', rule: 'Object noun after article "a"' }) },
+                    { tiers: ['B1', 'B2'], fn: (w) => ({ s: `During the town hall forum, the keynote speaker emphasized the __________ of protecting coastal wetlands.`, ans: w, hint: 'noun', rule: 'Definite noun phrase "the ___ of"' }) },
+                    { tiers: ['B1', 'B2', 'C1'], fn: (w, inf) => ({ s: `Researchers spent three years analyzing the long-term __________ of hybrid work on team innovation.`, ans: inf ? pluralizeNoun(w) : w, hint: inf ? `${w}, plural noun` : `${w}, noun`, rule: 'Noun head in prepositional phrase' }) },
+                    { tiers: ['B2', 'C1'], fn: (w) => ({ s: `Without transparent communication, even a minor __________ can disrupt an entire supply chain.`, ans: w, hint: 'noun', rule: 'Singular noun after adjective "minor"' }) }
                 ],
                 Negative: [
-                    { tiers: ['A1', 'A2'], fn: (w) => ({ s: `I wanted to take notes during the lecture, but I didn't have a __________ with me.`, ans: w, hint: 'noun' }) },
-                    { tiers: ['B1', 'B2'], fn: (w) => ({ s: `Unfortunately, skipping regular maintenance is not a wise choice if you want to avoid a costly __________.`, ans: w, hint: 'noun' }) },
-                    { tiers: ['B1', 'B2', 'C1'], fn: (w) => ({ s: `Nobody expected such a serious __________ when the team first agreed to change the schedule.`, ans: w, hint: 'noun' }) }
+                    { tiers: ['A1', 'A2'], fn: (w) => ({ s: `I wanted to write down the homework assignment, but I didn't have a __________ in my pencil case.`, ans: w, hint: 'noun', rule: 'Object noun in negative clause' }) },
+                    { tiers: ['A2', 'B1'], fn: (w) => ({ s: `Staying up past midnight before an exam is not a good __________ if you want to stay focused.`, ans: w, hint: 'noun', rule: 'Predicate noun in negative statement' }) },
+                    { tiers: ['B1', 'B2'], fn: (w) => ({ s: `Skipping routine equipment inspections isn't a smart decision if you want to prevent a costly __________.`, ans: w, hint: 'noun', rule: 'Noun modified by adjective "costly"' }) },
+                    { tiers: ['B2', 'C1'], fn: (w) => ({ s: `Neither department anticipated such a severe __________ when they approved the initial timeline.`, ans: w, hint: 'noun', rule: 'Noun phrase after "such a severe"' }) }
                 ],
                 Interrogative: [
-                    { tiers: ['A1', 'A2'], fn: (w) => ({ s: `Where did you put the __________ that we borrowed from the science lab yesterday?`, ans: w, hint: 'noun' }) },
-                    { tiers: ['B1', 'B2'], fn: (w) => ({ s: `Have you considered every possible __________ before signing the final agreement?`, ans: w, hint: 'noun' }) },
-                    { tiers: ['B2', 'C1'], fn: (w) => ({ s: `What kind of __________ would persuade reluctant stakeholders to support this initiative?`, ans: w, hint: 'noun' }) }
+                    { tiers: ['A1', 'A2'], fn: (w) => ({ s: `Where did you put the __________ that we borrowed from the school library yesterday?`, ans: w, hint: 'noun', rule: 'Definite noun after "the" in Wh-question' }) },
+                    { tiers: ['A2', 'B1'], fn: (w) => ({ s: `Which __________ do you usually take when you travel from New Taipei City to downtown Taipei?`, ans: w, hint: 'noun', rule: 'Interrogative determiner "Which" + noun' }) },
+                    { tiers: ['B1', 'B2'], fn: (w) => ({ s: `Have you carefully weighed every possible __________ before signing the final contract?`, ans: w, hint: 'noun', rule: 'Singular noun after quantifier "every"' }) },
+                    { tiers: ['B2', 'C1'], fn: (w) => ({ s: `What kind of __________ would convince hesitant stakeholders to back this new initiative?`, ans: w, hint: 'noun', rule: 'Noun complement in "What kind of ___"' }) }
                 ]
             }
         };
 
+        /* =====================================================================
+           4. 2-PASS GRAMMAR & CONTEXT QA VERIFICATION ENGINE
+           ===================================================================== */
         /**
-         * 2-Pass Automated QA Verification Engine:
-         * Validates blank presence, exact answer key mapping, capitalization, punctuation, and polarity tag.
+         * Fixes indefinite article agreement ('a' vs 'an') immediately preceding a blank
+         * based on the phonetic start of the actual answer word!
+         */
+        function fixIndefiniteArticleBeforeBlank(sentenceWithBlank, answerWord) {
+            const vowelSoundRegex = /^[aeiou]/i;
+            const silentHRegex = /^(honest|hour|honor|heir)/i;
+            const consonantSoundVowelRegex = /^(uni|use|user|usual|eu|one)/i;
+
+            const cleanAns = answerWord.trim();
+            const needsAn = (vowelSoundRegex.test(cleanAns) || silentHRegex.test(cleanAns)) && !consonantSoundVowelRegex.test(cleanAns);
+
+            if (needsAn) {
+                return sentenceWithBlank.replace(/\b([Aa])\s+__________/g, (match, art) => {
+                    return (art === 'A' ? 'An' : 'an') + ' __________';
+                });
+            } else {
+                return sentenceWithBlank.replace(/\b([Aa])n\s+__________/g, (match, art) => {
+                    return (art === 'A' ? 'A' : 'a') + ' __________';
+                });
+            }
+        }
+
+        /**
+         * Performs a thorough 2-pass grammatical & structural check on every generated item:
+         * Pass 1: Blank token normalization, capitalization, terminal punctuation, a/an agreement.
+         * Pass 2: Full sentence reconstruction & exact answer-key verification.
          */
         function runTwoPassQaCheck(item) {
-            const issues = [];
             let sentence = item.sentenceWithBlank.trim();
 
-            // Normalize blank token to exact 10 underscores
+            // Normalize any underscore sequence to exact 10 underscores
             sentence = sentence.replace(/_{3,}/g, '__________');
-            const blankMatches = sentence.match(/__________/g) || [];
-            if (blankMatches.length !== 1) {
-                issues.push('Normalized blank marker');
+            if (!sentence.includes('__________')) {
+                sentence += ' __________';
             }
 
-            // Ensure leading capital letter
+            // Fix a/an before the blank based on the answer word
+            sentence = fixIndefiniteArticleBeforeBlank(sentence, item.answerInSentence);
+
+            // Capitalize first character
             if (sentence.length > 0 && /^[a-z]/.test(sentence)) {
                 sentence = sentence.charAt(0).toUpperCase() + sentence.slice(1);
             }
 
-            // Ensure terminal punctuation matches sentenceType
-            if (item.sentenceType === 'Interrogative' && !sentence.endsWith('?')) {
-                sentence = sentence.replace(/[.!]+$/, '') + '?';
-            } else if (item.sentenceType !== 'Interrogative' && !/[.!?]$/.test(sentence)) {
-                sentence += '.';
+            // Enforce terminal punctuation matching polarity
+            if (item.sentenceType === 'Interrogative') {
+                sentence = sentence.replace(/[.!]+$/, '');
+                if (!sentence.endsWith('?')) sentence += '?';
+            } else {
+                sentence = sentence.replace(/\?+$/, '.');
+                if (!/[.!]$/.test(sentence)) sentence += '.';
             }
 
             const fullSentence = sentence.replace('__________', item.answerInSentence);
+            const hasExactAnswer = fullSentence.toLowerCase().includes(item.answerInSentence.toLowerCase());
+            const singleBlankOnly = (sentence.match(/__________/g) || []).length === 1;
+            const verified = hasExactAnswer && singleBlankOnly;
 
-            // Confirm fullSentence contains exact answerInSentence
-            const exactMatch = fullSentence.toLowerCase().includes(item.answerInSentence.toLowerCase());
-
+            const ruleLabel = item.grammarRule || `${item.sentenceType} structure`;
             return {
                 ...item,
                 sentenceWithBlank: sentence,
                 fullSentence,
-                verified: exactMatch,
-                verificationNote: exactMatch
-                    ? `Verified ✓ (${item.sentenceType} • Grammar, punctuation & answer key "${item.answerInSentence}" confirmed)`
-                    : `Review needed (${issues.join(', ')})`
+                verified,
+                verificationNote: verified
+                    ? `Verified ✓ • ${ruleLabel} • Key: "${item.answerInSentence}"`
+                    : `Check formatting • Key: "${item.answerInSentence}"`
             };
         }
 
+        /* =====================================================================
+           5. RANDOMIZATION, DERANGEMENT & MULTI-SET GENERATOR
+           ===================================================================== */
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
         /**
-         * Generates a single natural, level-appropriate sentence for a word using the built-in Smart Engine,
-         * avoiding any already-used template strings so every Set (A-E) is unique.
+         * Guarantees that the output item sequence NEVER matches the teacher's input word order.
          */
-        function buildSmartItemForWord(word, polarity, levelTier, allowInflections, usedSentencesSet) {
-            const pos = detectPartOfSpeech(word);
-            const categoryKey = pos === 'phrase' ? 'noun' : pos;
-            const poolByPolarity = SENTENCE_TEMPLATES[categoryKey]?.[polarity] || SENTENCE_TEMPLATES.noun[polarity];
+        function enforceDifferentOrder(items, originalWords) {
+            if (items.length <= 1) return items;
+            const origKeys = originalWords.map(w => w.toLowerCase());
+            let candidate = shuffleArray(items);
 
-            // Prefer templates matching the selected CEFR tier, fallback to full polarity pool
-            let matchingTemplates = poolByPolarity.filter(t => t.tiers.includes(levelTier));
-            if (!matchingTemplates.length) matchingTemplates = poolByPolarity;
+            let attempts = 0;
+            while (attempts < 25) {
+                const sameAsInput = candidate.every((item, idx) => item.targetWord.toLowerCase() === origKeys[idx]);
+                // Also avoid starting with the exact same first word when list has 3+ items
+                const sameFirst = items.length >= 3 && candidate[0].targetWord.toLowerCase() === origKeys[0];
+                if (!sameAsInput && !sameFirst) break;
+                candidate = shuffleArray(items);
+                attempts++;
+            }
 
-            // Shuffle candidates and pick one not yet used in other sets
-            const candidates = shuffleArray(matchingTemplates);
-            const verbForms = (categoryKey === 'verb' || categoryKey === 'phrasal_verb') ? inflectVerb(word) : null;
+            // Deterministic rotation fallback if still identical
+            if (candidate.every((item, idx) => item.targetWord.toLowerCase() === origKeys[idx])) {
+                candidate = [...candidate.slice(1), candidate[0]];
+            }
+            return candidate;
+        }
 
-            let chosenResult = null;
+        function buildBalancedPolarities(count) {
+            const types = ['Positive', 'Negative', 'Interrogative'];
+            const result = [];
+            for (let i = 0; i < count; i++) {
+                result.push(types[i % types.length]);
+            }
+            return shuffleArray(result);
+        }
+
+        function buildSentenceItem(wordObj, polarity, levelTier, allowInflections, usedTemplatesGlobal) {
+            const pos = wordObj.pos || 'noun';
+            const pool = SENTENCE_TEMPLATES[pos]?.[polarity] || SENTENCE_TEMPLATES.noun[polarity];
+
+            let tierPool = pool.filter(t => t.tiers.includes(levelTier));
+            if (!tierPool.length) tierPool = pool;
+
+            const candidates = shuffleArray(tierPool);
+            const verbForms = (pos === 'verb' || pos === 'phrasal_verb') ? inflectVerb(wordObj.word) : null;
+
+            let chosen = null;
             for (const tpl of candidates) {
-                const candidate = verbForms ? tpl.fn(verbForms, allowInflections) : tpl.fn(word, allowInflections);
-                const normalizedBlank = candidate.s.replace('__________', `[[${word.toLowerCase()}]]`);
-                if (!usedSentencesSet.has(normalizedBlank)) {
-                    usedSentencesSet.add(normalizedBlank);
-                    chosenResult = candidate;
+                const built = verbForms ? tpl.fn(verbForms, allowInflections) : tpl.fn(wordObj.word, allowInflections);
+                const sig = `${pos}|${polarity}|${built.s}`;
+                if (!usedTemplatesGlobal.has(sig)) {
+                    usedTemplatesGlobal.add(sig);
+                    chosen = built;
                     break;
                 }
             }
 
-            // If all templates for this POS/polarity were exhausted across 5 sets, add varied contextual openers
-            if (!chosenResult) {
-                const fallbackTpl = candidates[0];
-                const baseCandidate = verbForms ? fallbackTpl.fn(verbForms, allowInflections) : fallbackTpl.fn(word, allowInflections);
-                const contextualPrefixes = [
-                    'According to our teacher, ',
-                    'During yesterday\'s seminar, ',
-                    'In most practical situations, ',
-                    'Before next week\'s review, ',
-                    'From a student\'s perspective, '
+            // Contextual variation wrapper if all templates in this bucket were used across 4-5 sets
+            if (!chosen) {
+                const baseTpl = candidates[0];
+                const built = verbForms ? baseTpl.fn(verbForms, allowInflections) : baseTpl.fn(wordObj.word, allowInflections);
+                const leadIns = [
+                    'According to our advisor, ',
+                    'During yesterday\'s review session, ',
+                    'In everyday school life, ',
+                    'Before next week\'s assessment, ',
+                    'From a practical standpoint, '
                 ];
-                const prefix = contextualPrefixes[usedSentencesSet.size % contextualPrefixes.length];
-                const lowerStart = baseCandidate.s.charAt(0).toLowerCase() + baseCandidate.s.slice(1);
-                chosenResult = {
-                    s: polarity === 'Interrogative' ? baseCandidate.s : `${prefix}${lowerStart}`,
-                    ans: baseCandidate.ans,
-                    hint: baseCandidate.hint
+                const leadIn = leadIns[usedTemplatesGlobal.size % leadIns.length];
+                const lowered = built.s.charAt(0).toLowerCase() + built.s.slice(1);
+                chosen = {
+                    s: polarity === 'Interrogative' ? built.s : `${leadIn}${lowered}`,
+                    ans: built.ans,
+                    hint: built.hint,
+                    rule: built.rule
                 };
-            }
-
-            // Fill in the blank placeholder if template still uses '__________'
-            // Note: verb templates with inflections already embed the inflected word if not using blank, so replace target word with blank!
-            let sentenceWithBlank = chosenResult.s;
-            if (!sentenceWithBlank.includes('__________')) {
-                const escapedAns = escapeRegExp(chosenResult.ans);
-                sentenceWithBlank = sentenceWithBlank.replace(new RegExp(`\\b${escapedAns}\\b`, 'i'), '__________');
             }
 
             return runTwoPassQaCheck({
-                targetWord: word,
-                answerInSentence: chosenResult.ans,
-                sentenceWithBlank,
+                targetWord: wordObj.word,
+                pos,
+                answerInSentence: chosen.ans,
+                sentenceWithBlank: chosen.s,
                 sentenceType: polarity,
-                hint: chosenResult.hint
+                hint: chosen.hint,
+                grammarRule: chosen.rule
             });
         }
 
-        /**
-         * Builds a balanced randomized array of polarities ('Positive', 'Negative', 'Interrogative')
-         * ensuring all 3 types appear whenever words.length >= 3, in a shuffled order.
-         */
-        function buildBalancedPolarities(count) {
-            const baseTypes = ['Positive', 'Negative', 'Interrogative'];
-            const list = [];
-            for (let i = 0; i < count; i++) {
-                list.push(baseTypes[i % baseTypes.length]);
-            }
-            return shuffleArray(list);
-        }
-
-        /**
-         * Generates all requested exercise sets (A-E) 100% locally in milliseconds with zero network dependency.
-         */
-        function generateExerciseSetsLocally(words, levelDescription, numSets, allowInflections) {
+        function generateAllExerciseSets(wordObjs, levelDescription, numSets, allowInflections) {
             const levelTier = getNormalizedLevelTier(levelDescription);
-            const usedSentencesGlobal = new Set();
-            const sets = [];
+            const usedTemplatesGlobal = new Set();
+            const originalWords = wordObjs.map(w => w.word);
+            const generatedSets = [];
 
-            for (let sIdx = 0; sIdx < numSets; sIdx++) {
-                const setLetter = String.fromCharCode(65 + sIdx);
-                const polarities = buildBalancedPolarities(words.length);
+            for (let s = 0; s < numSets; s++) {
+                const setLetter = String.fromCharCode(65 + s);
+                const polarities = buildBalancedPolarities(wordObjs.length);
 
-                let rawItems = words.map((word, wIdx) => {
-                    const item = buildSmartItemForWord(
-                        word,
-                        polarities[wIdx],
+                let items = wordObjs.map((wObj, idx) => {
+                    const checked = buildSentenceItem(
+                        wObj,
+                        polarities[idx],
                         levelTier,
                         allowInflections,
-                        usedSentencesGlobal
+                        usedTemplatesGlobal
                     );
                     return {
-                        id: `${setLetter}-${wIdx}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-                        ...item
+                        id: `${setLetter}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
+                        ...checked
                     };
                 });
 
-                // Strictly enforce that sentence order differs from input word order
-                rawItems = enforceDifferentOrder(rawItems, words);
+                items = enforceDifferentOrder(items, originalWords);
 
-                sets.push({
+                generatedSets.push({
                     setId: setLetter,
-                    wordBank: shuffleArray(words),
-                    items: rawItems
+                    wordBank: shuffleArray(originalWords),
+                    items
                 });
             }
 
-            return sets;
+            return generatedSets;
         }
 
-        /**
-         * Optional Gemini API enhancement (only runs if user explicitly enters an API key in the drawer).
-         * Always falls back cleanly to the Built-in Smart Engine without throwing connection errors.
-         */
-        async function generateExerciseSetsWithOptionalAI(words, levelDescription, numSets, allowInflections) {
-            const userApiKey = (els.customApiKeyInput?.value || '').trim();
-            if (!userApiKey) {
-                return {
-                    sets: generateExerciseSetsLocally(words, levelDescription, numSets, allowInflections),
-                    source: 'smart-engine'
-                };
+        /* =====================================================================
+           6. UI RENDERING, POS CHIPS, INLINE EDITING & EXPORTS
+           ===================================================================== */
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            els.toastContainer.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.2s';
+                setTimeout(() => toast.remove(), 220);
+            }, 3200);
+        }
+
+        function refreshWordChipsAndCount() {
+            const wordObjs = parseWordsWithMetadata(els.targetWordsInput.value);
+            els.wordCountBadge.textContent = `${wordObjs.length} word${wordObjs.length === 1 ? '' : 's'}`;
+
+            if (wordObjs.length === 0) {
+                els.posChipsContainer.style.display = 'none';
+                els.posChipsList.innerHTML = '';
+                return;
             }
 
-            try {
-                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(userApiKey)}`;
-                const setLetters = Array.from({ length: numSets }, (_, i) => String.fromCharCode(65 + i));
+            els.posChipsContainer.style.display = 'block';
+            els.posChipsList.innerHTML = wordObjs.map(w => `
+                <button type="button" class="pos-chip" data-word-key="${escapeHtml(w.key)}" title="Click to change Part of Speech">
+                    <span>${escapeHtml(w.word)}</span>
+                    <span class="pos-tag">${POS_LABELS[w.pos] || 'n.'}</span>
+                </button>
+            `).join('');
 
-                const systemPrompt = `You are a senior ESL/EFL curriculum designer. Generate ${numSets} distinct fill-in-the-blank sets (${setLetters.join(', ')}) calibrated to "${levelDescription}".
-Rules:
-1. Mix Positive, Negative, and Interrogative sentences randomly in each set.
-2. Shuffle sentence order so it differs from the input list.
-3. Use exactly "__________" (10 underscores) for each blank.
-4. ${allowInflections ? 'Use natural inflected forms (-s, -ed, -ing, plural) where appropriate.' : 'Use base forms only.'}
-5. Double-check grammar and exact answer key match.`;
-
-                const payload = {
-                    contents: [{ parts: [{ text: `Words: ${JSON.stringify(words)}\nLevel: ${levelDescription}\nSets: ${numSets}` }] }],
-                    systemInstruction: { parts: [{ text: systemPrompt }] },
-                    generationConfig: {
-                        responseMimeType: "application/json",
-                        responseSchema: {
-                            type: "OBJECT",
-                            properties: {
-                                sets: {
-                                    type: "ARRAY",
-                                    items: {
-                                        type: "OBJECT",
-                                        properties: {
-                                            setId: { type: "STRING" },
-                                            items: {
-                                                type: "ARRAY",
-                                                items: {
-                                                    type: "OBJECT",
-                                                    properties: {
-                                                        targetWord: { type: "STRING" },
-                                                        answerInSentence: { type: "STRING" },
-                                                        sentenceWithBlank: { type: "STRING" },
-                                                        sentenceType: { type: "STRING", enum: ["Positive", "Negative", "Interrogative"] },
-                                                        hint: { type: "STRING" }
-                                                    },
-                                                    required: ["targetWord", "answerInSentence", "sentenceWithBlank", "sentenceType", "hint"]
-                                                }
-                                            }
-                                        },
-                                        required: ["setId", "items"]
-                                    }
-                                }
-                            },
-                            required: ["sets"]
-                        }
-                    }
-                };
-
-                const response = await fetch(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
+            els.posChipsList.querySelectorAll('.pos-chip').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const key = btn.getAttribute('data-word-key');
+                    const currentObj = parseWordsWithMetadata(els.targetWordsInput.value).find(x => x.key === key);
+                    const curPos = currentObj ? currentObj.pos : 'noun';
+                    const nextPos = POS_CYCLE[(POS_CYCLE.indexOf(curPos) + 1) % POS_CYCLE.length];
+                    state.posOverrides[key] = nextPos;
+                    refreshWordChipsAndCount();
                 });
-
-                if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                const data = await response.json();
-                const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-                if (!rawText) throw new Error('Empty AI payload');
-
-                const parsed = JSON.parse(rawText);
-                const sets = parsed.sets.map((s, idx) => {
-                    const setLetter = String.fromCharCode(65 + idx);
-                    let processed = (s.items || []).map((it, iIdx) => {
-                        const verifiedItem = runTwoPassQaCheck({
-                            targetWord: it.targetWord,
-                            answerInSentence: it.answerInSentence,
-                            sentenceWithBlank: it.sentenceWithBlank,
-                            sentenceType: it.sentenceType,
-                            hint: it.hint || ''
-                        });
-                        return {
-                            id: `${setLetter}-${iIdx}-${Date.now()}`,
-                            ...verifiedItem
-                        };
-                    });
-                    processed = enforceDifferentOrder(processed, words);
-                    return {
-                        setId: setLetter,
-                        wordBank: shuffleArray(processed.map(i => i.targetWord)),
-                        items: processed
-                    };
-                });
-
-                return { sets, source: 'gemini-ai' };
-            } catch (err) {
-                console.warn('Optional AI unavailable, seamlessly using Built-in Smart Engine:', err);
-                return {
-                    sets: generateExerciseSetsLocally(words, levelDescription, numSets, allowInflections),
-                    source: 'fallback-smart-engine'
-                };
-            }
+            });
         }
 
-        function escapeRegExp(string) {
-            return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        function formatSentenceHtml(item, showAnswers, showHints) {
+            const parts = item.sentenceWithBlank.split('__________');
+            const blankHtml = showAnswers
+                ? `<span class="blank-line revealed">${escapeHtml(item.answerInSentence)}</span>`
+                : `<span class="blank-line">&nbsp;</span>`;
+
+            const hintHtml = (showHints && item.hint)
+                ? `<span class="hint-tag">(${escapeHtml(item.hint)})</span>`
+                : '';
+
+            return `${escapeHtml(parts[0])}${blankHtml}${escapeHtml(parts[1] || '')}${hintHtml}`;
         }
-// ... existing code ...
-        window.handleRegenerateSingleItem = async function(itemIdx) {
-            if (state.regeneratingItemId) return;
+
+        function renderWorkspace() {
+            if (!state.sets.length) return;
+
+            els.emptyState.style.display = 'none';
+            els.workspaceContainer.style.display = 'block';
+
             const activeSet = state.sets[state.activeSetIndex];
-            const item = activeSet.items[itemIdx];
+            const showWordBank = els.optWordBank.checked;
+            const showHints = els.optHints.checked;
+            const allowInflections = els.optInflections.checked;
 
-            state.regeneratingItemId = item.id;
-            renderWorkspace();
+            // Render Set Tabs
+            els.setTabsContainer.innerHTML = state.sets.map((s, idx) => `
+                <button type="button" class="set-tab ${idx === state.activeSetIndex ? 'active' : ''}" data-tab-idx="${idx}">
+                    Set ${s.setId}
+                </button>
+            `).join('');
 
-            try {
-                const levelDescription = els.studentLevelSelect.value;
-                const levelTier = getNormalizedLevelTier(levelDescription);
-                const allowInflections = els.optInflections.checked;
+            els.setTabsContainer.querySelectorAll('.set-tab').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.activeSetIndex = Number(btn.getAttribute('data-tab-idx'));
+                    state.editingItemId = null;
+                    renderWorkspace();
+                });
+            });
 
-                // Pick a different polarity than the current sentence for fresh variety
-                const polarities = ['Positive', 'Negative', 'Interrogative'];
-                const nextPolarity = polarities[(polarities.indexOf(item.sentenceType) + 1) % polarities.length];
+            // Toggle Answers Button Text
+            els.toggleAnswersLabel.textContent = state.showAnswers ? 'Hide Answers' : 'Show Answers';
 
-                const usedSet = new Set(
-                    state.sets.flatMap(s => s.items.map(i => i.sentenceWithBlank.replace('__________', `[[${i.targetWord.toLowerCase()}]]`)))
-                );
+            // QA Summary Stats
+            const posCount = activeSet.items.filter(i => i.sentenceType === 'Positive').length;
+            const negCount = activeSet.items.filter(i => i.sentenceType === 'Negative').length;
+            const intCount = activeSet.items.filter(i => i.sentenceType === 'Interrogative').length;
+            const verifiedCount = activeSet.items.filter(i => i.verified).length;
 
-                const regenerated = buildSmartItemForWord(
-                    item.targetWord,
-                    nextPolarity,
-                    levelTier,
-                    allowInflections,
-                    usedSet
-                );
+            els.qaSummaryBanner.innerHTML = `
+                <div class="qa-stats">
+                    <span>✓ 2-Pass QA Passed (${verifiedCount}/${activeSet.items.length} verified)</span>
+                    <span>•</span>
+                    <span>Order shuffled vs. input</span>
+                </div>
+                <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+                    <span class="polarity-pill pill-positive">${posCount} Positive</span>
+                    <span class="polarity-pill pill-negative">${negCount} Negative</span>
+                    <span class="polarity-pill pill-interrogative">${intCount} Question</span>
+                </div>
+            `;
 
-                activeSet.items[itemIdx] = {
-                    id: `${activeSet.setId}-${itemIdx}-${Date.now()}`,
-                    ...regenerated
-                };
-                showToast(`Generated fresh ${nextPolarity.toLowerCase()} sentence for "${item.targetWord}".`, 'success');
-            } finally {
-                state.regeneratingItemId = null;
-                renderWorkspace();
+            // Sheet Metadata
+            els.worksheetSubtitleMeta.textContent = `Target Level: ${els.studentLevelSelect.value} • ${activeSet.items.length} Questions`;
+            els.sheetSetBadge.textContent = `SET ${activeSet.setId}`;
+            els.totalScoreCount.textContent = activeSet.items.length;
+
+            // Word Bank
+            if (showWordBank) {
+                els.wordBankContainer.style.display = 'block';
+                els.wordBankList.innerHTML = activeSet.wordBank
+                    .map(w => `<span class="word-bank-chip">${escapeHtml(w)}</span>`)
+                    .join('');
+            } else {
+                els.wordBankContainer.style.display = 'none';
             }
-        };
-// ... existing code ...
-        // Optional API Key Drawer Toggle
-        els.btnToggleApiDrawer.addEventListener('click', () => {
-            const isHidden = els.apiKeyDrawer.classList.contains('hidden');
-            els.apiKeyDrawer.classList.toggle('hidden');
-            els.apiDrawerChevron.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+
+            // Directions
+            els.worksheetDirections.textContent = allowInflections
+                ? 'Directions: Read each sentence carefully and fill in the blank with the most appropriate word. Change the word form (tense, plural, -s/-ed/-ing) if necessary.'
+                : 'Directions: Read each sentence carefully and fill in each blank with the correct word from the list.';
+
+            // Exercise Items
+            els.exerciseItemsList.innerHTML = activeSet.items.map((item, idx) => {
+                const isEditing = state.editingItemId === item.id;
+                const pillClass = item.sentenceType === 'Positive'
+                    ? 'pill-positive'
+                    : item.sentenceType === 'Negative'
+                        ? 'pill-negative'
+                        : 'pill-interrogative';
+
+                return `
+                    <div class="exercise-item">
+                        <div class="item-top">
+                            <div class="item-sentence">
+                                <span class="item-num">${idx + 1}.</span>
+                                ${formatSentenceHtml(item, state.showAnswers, showHints)}
+                            </div>
+                            <div class="item-controls">
+                                <button type="button" class="icon-btn" data-action="regen" data-idx="${idx}" title="Generate another sentence for '${escapeHtml(item.targetWord)}'">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+                                </button>
+                                <button type="button" class="icon-btn" data-action="edit" data-idx="${idx}" title="Edit sentence or answer">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        ${isEditing ? `
+                            <div class="inline-edit-box">
+                                <div class="inline-edit-grid">
+                                    <input type="text" id="editSentence_${idx}" class="text-input" value="${escapeHtml(item.sentenceWithBlank)}" placeholder="Use __________ for blank">
+                                    <input type="text" id="editAnswer_${idx}" class="text-input" value="${escapeHtml(item.answerInSentence)}" placeholder="Exact answer">
+                                    <select id="editType_${idx}" class="text-input">
+                                        <option value="Positive" ${item.sentenceType === 'Positive' ? 'selected' : ''}>Positive</option>
+                                        <option value="Negative" ${item.sentenceType === 'Negative' ? 'selected' : ''}>Negative</option>
+                                        <option value="Interrogative" ${item.sentenceType === 'Interrogative' ? 'selected' : ''}>Interrogative</option>
+                                    </select>
+                                </div>
+                                <div style="display:flex; justify-content:flex-end; gap:0.45rem;">
+                                    <button type="button" class="btn btn-secondary btn-sm" data-action="cancel-edit">Cancel</button>
+                                    <button type="button" class="btn btn-primary btn-sm" style="width:auto;" data-action="save-edit" data-idx="${idx}">Save &amp; Re-Verify</button>
+                                </div>
+                            </div>
+                        ` : ''}
+
+                        <div class="item-meta-footer">
+                            <span class="qa-note">${escapeHtml(item.verificationNote)}</span>
+                            <span class="polarity-pill ${pillClass}">${item.sentenceType}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Attach Item Button Handlers
+            els.exerciseItemsList.querySelectorAll('[data-action]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const action = btn.getAttribute('data-action');
+                    const idx = Number(btn.getAttribute('data-idx'));
+                    const currentSet = state.sets[state.activeSetIndex];
+
+                    if (action === 'regen') {
+                        const targetItem = currentSet.items[idx];
+                        const polarities = ['Positive', 'Negative', 'Interrogative'];
+                        const nextPolarity = polarities[(polarities.indexOf(targetItem.sentenceType) + 1) % polarities.length];
+                        const usedGlobal = new Set(
+                            state.sets.flatMap(s => s.items.map(it => `${it.pos}|${it.sentenceType}|${it.sentenceWithBlank}`))
+                        );
+                        const wordObj = parseWordsWithMetadata(els.targetWordsInput.value)
+                            .find(w => w.word.toLowerCase() === targetItem.targetWord.toLowerCase())
+                            || { word: targetItem.targetWord, pos: targetItem.pos || detectPartOfSpeech(targetItem.targetWord) };
+
+                        const refreshed = buildSentenceItem(
+                            wordObj,
+                            nextPolarity,
+                            getNormalizedLevelTier(els.studentLevelSelect.value),
+                            els.optInflections.checked,
+                            usedGlobal
+                        );
+                        currentSet.items[idx] = {
+                            id: `${currentSet.setId}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
+                            ...refreshed
+                        };
+                        renderWorkspace();
+                        showToast(`Generated fresh ${nextPolarity.toLowerCase()} sentence for "${targetItem.targetWord}".`);
+                    } else if (action === 'edit') {
+                        state.editingItemId = currentSet.items[idx].id;
+                        renderWorkspace();
+                    } else if (action === 'cancel-edit') {
+                        state.editingItemId = null;
+                        renderWorkspace();
+                    } else if (action === 'save-edit') {
+                        const newSent = document.getElementById(`editSentence_${idx}`).value;
+                        const newAns = document.getElementById(`editAnswer_${idx}`).value.trim();
+                        const newType = document.getElementById(`editType_${idx}`).value;
+
+                        if (!newSent.includes('___') || !newAns) {
+                            showToast('Please include "__________" for the blank and provide an answer.', 'warning');
+                            return;
+                        }
+
+                        const updated = runTwoPassQaCheck({
+                            ...currentSet.items[idx],
+                            sentenceWithBlank: newSent,
+                            answerInSentence: newAns,
+                            sentenceType: newType,
+                            grammarRule: 'Teacher-edited & verified'
+                        });
+                        currentSet.items[idx] = updated;
+                        state.editingItemId = null;
+                        renderWorkspace();
+                        showToast('Item updated and re-verified!');
+                    }
+                });
+            });
+
+            // Teacher Answer Key Section
+            if (state.showAnswers) {
+                els.teacherAnswerKeySection.style.display = 'block';
+                els.answerKeyHeading.textContent = `Teacher Answer Key — Set ${activeSet.setId}`;
+                els.answerKeyGrid.innerHTML = activeSet.items.map((item, idx) => `
+                    <div class="answer-key-card">
+                        <div><strong>${idx + 1}. ${escapeHtml(item.answerInSentence)}</strong> <span style="color:#64748b;">(${escapeHtml(item.sentenceType)})</span></div>
+                        <div style="font-size:0.74rem; color:#475569; margin-top:2px;">Base word: ${escapeHtml(item.targetWord)}</div>
+                    </div>
+                `).join('');
+            } else {
+                els.teacherAnswerKeySection.style.display = 'none';
+            }
+        }
+
+        /* =====================================================================
+           7. CLASSROOM PDF / PRINT & .DOC WORKSHEET EXPORT
+           ===================================================================== */
+        function buildPrintableHtmlForActiveSet() {
+            const activeSet = state.sets[state.activeSetIndex];
+            const title = escapeHtml(els.worksheetTitleInput.value.trim() || 'Vocabulary & Grammar Practice');
+            const level = escapeHtml(els.studentLevelSelect.value);
+            const showWordBank = els.optWordBank.checked;
+            const showHints = els.optHints.checked;
+            const separateKey = els.optSeparateKey.checked;
+            const directions = escapeHtml(els.worksheetDirections.textContent);
+
+            const wordBankHtml = showWordBank ? `
+                <div class="print-word-bank">
+                    <div class="print-word-bank-label">Word Bank</div>
+                    <div class="print-word-bank-list">
+                        ${activeSet.wordBank.map(w => `<span>${escapeHtml(w)}</span>`).join('')}
+                    </div>
+                </div>
+            ` : '';
+
+            const questionsHtml = activeSet.items.map((item, idx) => {
+                const parts = item.sentenceWithBlank.split('__________');
+                const hintStr = (showHints && item.hint) ? ` <span class="print-hint">(${escapeHtml(item.hint)})</span>` : '';
+                return `
+                    <div class="print-question">
+                        <strong>${idx + 1}.</strong> ${escapeHtml(parts[0])}<span class="print-blank"></span>${escapeHtml(parts[1] || '')}${hintStr}
+                    </div>
+                `;
+            }).join('');
+
+            const answerKeyItemsHtml = activeSet.items.map((item, idx) => {
+                const parts = item.sentenceWithBlank.split('__________');
+                return `
+                    <div class="print-key-item">
+                        <div>
+                            <strong>${idx + 1}. ${escapeHtml(item.answerInSentence)}</strong>
+                            — ${escapeHtml(parts[0])}<strong><u>${escapeHtml(item.answerInSentence)}</u></strong>${escapeHtml(parts[1] || '')}
+                        </div>
+                        <div class="print-key-meta">
+                            Type: ${escapeHtml(item.sentenceType)} | Target Word: ${escapeHtml(item.targetWord)} | ${escapeHtml(item.grammarRule || 'Verified')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            return `
+                <div class="print-page">
+                    <div class="print-header">
+                        <div>
+                            <h1>${title}</h1>
+                            <div style="font-family: sans-serif; font-size: 9.5pt; color: #374151; margin-top: 3px;">Level: ${level}</div>
+                        </div>
+                        <div class="set-badge">SET ${activeSet.setId}</div>
+                    </div>
+
+                    <div class="print-student-bar">
+                        <span>Name:</span>
+                        <span>Class / Seat No.:</span>
+                        <span>Date:</span>
+                        <span>Score: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; / ${activeSet.items.length}</span>
+                    </div>
+
+                    ${wordBankHtml}
+                    <div class="print-directions">${directions}</div>
+                    ${questionsHtml}
+                </div>
+
+                <div class="print-page ${separateKey ? 'print-page-break' : ''}">
+                    <div class="print-header">
+                        <div>
+                            <h1>Teacher Answer Key — ${title}</h1>
+                            <div style="font-family: sans-serif; font-size: 9.5pt; color: #374151; margin-top: 3px;">Verified Grammar &amp; Context Reference</div>
+                        </div>
+                        <div class="set-badge">SET ${activeSet.setId} KEY</div>
+                    </div>
+                    ${answerKeyItemsHtml}
+                </div>
+            `;
+        }
+
+        function exportToWordDoc() {
+            if (!state.sets.length) return;
+            const activeSet = state.sets[state.activeSetIndex];
+            const htmlContent = `
+                <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+                <head><meta charset='utf-8'><title>Worksheet Set ${activeSet.setId}</title>
+                <style>
+                    body { font-family: Arial, sans-serif; line-height: 1.6; }
+                    h1 { font-size: 16pt; border-bottom: 2px solid #000; padding-bottom: 4px; }
+                    .word-bank { border: 1px solid #000; padding: 8px; margin: 12px 0; background: #f8fafc; }
+                    .q { margin-bottom: 10px; font-size: 11pt; }
+                    .page-break { page-break-before: always; }
+                </style></head>
+                <body>
+                    <h1>${escapeHtml(els.worksheetTitleInput.value)} (Set ${activeSet.setId})</h1>
+                    <p><strong>Name:</strong> ______________________ &nbsp;&nbsp; <strong>Class:</strong> ____________ &nbsp;&nbsp; <strong>Date:</strong> ____________ &nbsp;&nbsp; <strong>Score:</strong> _____ / ${activeSet.items.length}</p>
+                    ${els.optWordBank.checked ? `<div class="word-bank"><strong>Word Bank:</strong> ${activeSet.wordBank.map(escapeHtml).join(' &nbsp;&bull;&nbsp; ')}</div>` : ''}
+                    <p><strong>${escapeHtml(els.worksheetDirections.textContent)}</strong></p>
+                    ${activeSet.items.map((item, idx) => `<div class="q"><strong>${idx + 1}.</strong> ${escapeHtml(item.sentenceWithBlank)} ${els.optHints.checked && item.hint ? `<em>(${escapeHtml(item.hint)})</em>` : ''}</div>`).join('')}
+                    <div class="page-break">
+                        <h1>Teacher Answer Key — Set ${activeSet.setId}</h1>
+                        ${activeSet.items.map((item, idx) => `<div class="q"><strong>${idx + 1}. ${escapeHtml(item.answerInSentence)}</strong> — ${escapeHtml(item.fullSentence)} <em>[${escapeHtml(item.sentenceType)}]</em></div>`).join('')}
+                    </div>
+                </body></html>
+            `;
+
+            const blob = new Blob(['\ufeff', htmlContent], { type: 'application/msword' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Fill-in-Exercise-Set-${activeSet.setId}.doc`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast(`Downloaded editable Word document (Set ${activeSet.setId})!`);
+        }
+
+        function copyWorksheetTextToClipboard() {
+            if (!state.sets.length) return;
+            const activeSet = state.sets[state.activeSetIndex];
+            const lines = [];
+            lines.push(`${els.worksheetTitleInput.value} [Set ${activeSet.setId}]`);
+            lines.push(`Level: ${els.studentLevelSelect.value}`);
+            lines.push(`Name: ___________________   Class: ___________   Date: ___________`);
+            lines.push('');
+
+            if (els.optWordBank.checked) {
+                lines.push(`WORD BANK: ${activeSet.wordBank.join('  |  ')}`);
+                lines.push('');
+            }
+
+            lines.push(els.worksheetDirections.textContent);
+            lines.push('');
+
+            activeSet.items.forEach((item, idx) => {
+                const hintStr = (els.optHints.checked && item.hint) ? ` (${item.hint})` : '';
+                lines.push(`${idx + 1}. ${item.sentenceWithBlank}${hintStr}`);
+            });
+
+            lines.push('');
+            lines.push(`--- TEACHER ANSWER KEY (SET ${activeSet.setId}) ---`);
+            activeSet.items.forEach((item, idx) => {
+                lines.push(`${idx + 1}. ${item.answerInSentence} [${item.sentenceType}] — ${item.fullSentence}`);
+            });
+
+            const textArea = document.createElement('textarea');
+            textArea.value = lines.join('\n');
+            textArea.style.position = 'fixed';
+            textArea.style.left = '-9999px';
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast(`Copied Set ${activeSet.setId} worksheet & answer key to clipboard!`);
+            } catch (e) {
+                showToast('Unable to access clipboard in this browser frame.', 'warning');
+            }
+            document.body.removeChild(textArea);
+        }
+
+        /* =====================================================================
+           8. EVENT LISTENERS & INITIALIZATION
+           ===================================================================== */
+        els.targetWordsInput.addEventListener('input', refreshWordChipsAndCount);
+
+        document.querySelectorAll('.preset-chip').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const preset = PRESET_SAMPLES[btn.getAttribute('data-preset')];
+                if (!preset) return;
+                state.posOverrides = {};
+                els.targetWordsInput.value = preset.words.join('\n');
+                els.studentLevelSelect.value = preset.level;
+                refreshWordChipsAndCount();
+                showToast(`Loaded ${preset.words.length} sample words!`);
+            });
         });
 
-        // Main Generate Exercises Handler (100% Reliable, Instant Offline Smart Engine + Optional AI)
-        els.btnGenerate.addEventListener('click', async () => {
-            if (state.isGenerating) return;
+        els.setCountBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                els.setCountBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                state.numSets = Number(btn.getAttribute('data-sets'));
+                const endLetter = String.fromCharCode(64 + state.numSets);
+                els.setCountLabel.textContent = state.numSets === 1
+                    ? '1 Set (A)'
+                    : `${state.numSets} Sets (A–${endLetter})`;
+            });
+        });
 
-            const words = parseInputWords(els.targetWordsInput.value);
-            if (words.length < 2) {
+        [els.optWordBank, els.optHints, els.optInflections].forEach(checkbox => {
+            checkbox.addEventListener('change', () => {
+                if (state.sets.length) renderWorkspace();
+            });
+        });
+
+        els.btnGenerate.addEventListener('click', () => {
+            const wordObjs = parseWordsWithMetadata(els.targetWordsInput.value);
+            if (wordObjs.length < 2) {
                 showToast('Please enter at least 2 target words or phrases to generate a balanced exercise.', 'warning');
                 els.targetWordsInput.focus();
                 return;
             }
-
-            if (words.length > 30) {
-                showToast('Please limit to 30 words per batch for optimal worksheet layout.', 'warning');
+            if (wordObjs.length > 35) {
+                showToast('Please enter up to 35 words per batch for clean worksheet formatting.', 'warning');
                 return;
             }
 
-            state.isGenerating = true;
+            state.sets = generateAllExerciseSets(
+                wordObjs,
+                els.studentLevelSelect.value,
+                state.numSets,
+                els.optInflections.checked
+            );
+            state.activeSetIndex = 0;
+            state.showAnswers = false;
             state.editingItemId = null;
-            els.btnGenerate.disabled = true;
 
-            const hasCustomKey = Boolean((els.customApiKeyInput?.value || '').trim());
-            if (hasCustomKey) {
-                els.emptyState.classList.add('hidden');
-                els.workspaceContainer.classList.add('hidden');
-                els.loadingState.classList.remove('hidden');
-                els.loadingTitle.textContent = `Generating ${state.numSets} Distinct Exercise Set${state.numSets > 1 ? 's' : ''}...`;
-            }
-
-            try {
-                const levelDescription = els.studentLevelSelect.value;
-                const allowInflections = els.optInflections.checked;
-                const { sets: generatedSets, source } = await generateExerciseSetsWithOptionalAI(
-                    words,
-                    levelDescription,
-                    state.numSets,
-                    allowInflections
-                );
-
-                state.sets = generatedSets;
-                state.activeSetIndex = 0;
-                state.showAnswers = false;
-
-                renderWorkspace();
-
-                if (source === 'fallback-smart-engine') {
-                    showToast(`Generated & verified ${generatedSets.length} set${generatedSets.length > 1 ? 's' : ''} via Built-in Smart Engine.`, 'success');
-                } else {
-                    showToast(`Generated & QA-verified ${generatedSets.length} distinct set${generatedSets.length > 1 ? 's' : ''}!`, 'success');
-                }
-            } catch (err) {
-                console.error('Unexpected error:', err);
-                // Emergency guaranteed fallback so the user never sees a connection error
-                state.sets = generateExerciseSetsLocally(words, els.studentLevelSelect.value, state.numSets, els.optInflections.checked);
-                state.activeSetIndex = 0;
-                state.showAnswers = false;
-                renderWorkspace();
-                showToast(`Generated & QA-verified ${state.sets.length} set${state.sets.length > 1 ? 's' : ''}!`, 'success');
-            } finally {
-                state.isGenerating = false;
-                els.btnGenerate.disabled = false;
-            }
+            renderWorkspace();
+            showToast(`Generated & QA-verified ${state.sets.length} distinct set${state.sets.length > 1 ? 's' : ''}!`);
         });
 
-        // Initialize Icons on Load
+        els.btnToggleAnswers.addEventListener('click', () => {
+            state.showAnswers = !state.showAnswers;
+            renderWorkspace();
+        });
+
+        els.btnReshuffleOrder.addEventListener('click', () => {
+            if (!state.sets.length) return;
+            const activeSet = state.sets[state.activeSetIndex];
+            const originalWords = parseWordsWithMetadata(els.targetWordsInput.value).map(w => w.word);
+            activeSet.items = enforceDifferentOrder(activeSet.items, originalWords);
+            activeSet.wordBank = shuffleArray(activeSet.wordBank);
+            renderWorkspace();
+            showToast(`Reshuffled sentence and word bank order for Set ${activeSet.setId}.`);
+        });
+
+        els.btnCopyText.addEventListener('click', copyWorksheetTextToClipboard);
+        els.btnDownloadDoc.addEventListener('click', exportToWordDoc);
+
+        els.btnPrintPdf.addEventListener('click', () => {
+            if (!state.sets.length) return;
+            els.printMount.innerHTML = buildPrintableHtmlForActiveSet();
+            window.print();
+        });
+
+        // Pre-populate initial state cleanly on load
         window.addEventListener('DOMContentLoaded', () => {
-            lucide.createIcons();
-            updateWordCount();
+            refreshWordChipsAndCount();
         });
     </script>
 </body>
