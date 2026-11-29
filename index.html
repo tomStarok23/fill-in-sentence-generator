@@ -1161,12 +1161,29 @@
                     </label>
                 </div>
                 <select id="studentLevelSelect" class="select-input">
-                    <option value="A1 Beginner (Elementary School)">A1 Beginner (Elementary School)</option>
-                    <option value="A2 Pre-Intermediate / Junior High CAP / GEPT Elementary" selected>A2 Pre-Intermediate (Junior High CAP / GEPT Elementary)</option>
-                    <option value="B1 Intermediate (Senior High / GEPT Intermediate)">B1 Intermediate (Senior High / GEPT Intermediate)</option>
-                    <option value="B2 Upper-Intermediate (University / TOEIC 750+)">B2 Upper-Intermediate (University / TOEIC 750+)</option>
-                    <option value="C1 Advanced (Academic & Professional)">C1 Advanced (Academic &amp; Professional)</option>
+                    <optgroup label="School Levels">
+                        <option value="Elementary School">Elementary School (Pre-A1 / A1)</option>
+                        <option value="Lower Junior High School" selected>Lower Junior High School (Grades 7–8)</option>
+                        <option value="Upper Junior High School">Upper Junior High School (Grade 9 / CAP Prep)</option>
+                        <option value="Lower Senior High School">Lower Senior High School (Grade 10)</option>
+                        <option value="Upper Senior High School">Upper Senior High School (Grades 11–12 / GSAT Prep)</option>
+                    </optgroup>
+                    <optgroup label="CEFR Levels">
+                        <option value="A1">A1 (Beginner)</option>
+                        <option value="A2">A2 (Elementary)</option>
+                        <option value="B1">B1 (Intermediate)</option>
+                        <option value="B2">B2 (Upper-Intermediate)</option>
+                        <option value="C1">C1 (Advanced)</option>
+                        <option value="C2">C2 (Proficiency)</option>
+                    </optgroup>
+                    <optgroup label="GEPT Levels">
+                        <option value="GEPT Elementary">GEPT Elementary (全民英檢初級)</option>
+                        <option value="GEPT Intermediate">GEPT Intermediate (全民英檢中級)</option>
+                    </optgroup>
                 </select>
+                <p id="levelProfileHint" class="helper-hint">
+                    Grades 7–8 (A1–A2): everyday school &amp; life contexts, present/past simple, basic modals, simple time clauses.
+                </p>
             </div>
 
             <!-- Step 3: Number of Distinct Exercise Sets -->
@@ -1363,19 +1380,74 @@
 
     <script>
         /* =====================================================================
-           1. APPLICATION STATE & PRESET SAMPLES
+           1. APPLICATION STATE, LEVEL PROFILES & PRESET SAMPLES
            ===================================================================== */
+        const LEVEL_PROFILES = {
+            'Elementary School': {
+                tiers: ['ELEM', 'A1'],
+                desc: 'Pre-A1 / A1: short, concrete sentences, present & basic past simple, everyday school & family contexts.'
+            },
+            'Lower Junior High School': {
+                tiers: ['LJHS', 'A1', 'A2'],
+                desc: 'Grades 7–8 (A1–A2): everyday school & life contexts, present/past simple, basic modals (can/should), simple time clauses.'
+            },
+            'Upper Junior High School': {
+                tiers: ['UJHS', 'A2', 'B1'],
+                desc: 'Grade 9 CAP Prep (A2–B1): multi-clause sentences (when/because/if/although), present perfect, passive voice, comparatives.'
+            },
+            'Lower Senior High School': {
+                tiers: ['LSHS', 'B1'],
+                desc: 'Grade 10 (B1): compound-complex sentences, relative clauses, conditionals, varied tenses & real-world contexts.'
+            },
+            'Upper Senior High School': {
+                tiers: ['USHS', 'B1', 'B2'],
+                desc: 'Grades 11–12 GSAT Prep (B1+–B2): sophisticated syntax, participial phrases, past modals, nuanced academic & social contexts.'
+            },
+            'A1': {
+                tiers: ['A1', 'ELEM'],
+                desc: 'CEFR A1 (Beginner): simple present & past statements, basic daily routines, clear concrete clues.'
+            },
+            'A2': {
+                tiers: ['A2', 'LJHS'],
+                desc: 'CEFR A2 (Elementary): everyday situations, past simple narratives, future plans, basic conjunctions.'
+            },
+            'B1': {
+                tiers: ['B1', 'LSHS'],
+                desc: 'CEFR B1 (Intermediate): connected multi-clause sentences, opinions, present perfect, and practical problem-solving.'
+            },
+            'B2': {
+                tiers: ['B2', 'USHS'],
+                desc: 'CEFR B2 (Upper-Intermediate): complex argumentation, abstract topics, passive structures, and workplace/academic register.'
+            },
+            'C1': {
+                tiers: ['C1'],
+                desc: 'CEFR C1 (Advanced): nuanced academic & professional prose, complex subordination, precise collocations.'
+            },
+            'C2': {
+                tiers: ['C2', 'C1'],
+                desc: 'CEFR C2 (Proficiency): near-native nuance, formal inversion/subjunctive structures, idiomatic & literary precision.'
+            },
+            'GEPT Elementary': {
+                tiers: ['GEPT_ELEM', 'LJHS', 'A2'],
+                desc: 'GEPT Elementary (全民英檢初級): practical daily communication, junior-high core grammar, clear context clues.'
+            },
+            'GEPT Intermediate': {
+                tiers: ['GEPT_INT', 'UJHS', 'B1'],
+                desc: 'GEPT Intermediate (全民英檢中級): senior-high / general adult standard, multi-clause reasoning, workplace/news/academic contexts.'
+            }
+        };
+
         const PRESET_SAMPLES = {
             cap: {
-                level: 'A2 Pre-Intermediate / Junior High CAP / GEPT Elementary',
+                level: 'Upper Junior High School',
                 words: ['convenient', 'decide', 'borrow', 'carefully', 'habit', 'look for', 'arrive', 'healthy']
             },
             gept_int: {
-                level: 'B1 Intermediate (Senior High / GEPT Intermediate)',
+                level: 'GEPT Intermediate',
                 words: ['achieve', 'reluctant', 'figure out', 'consequence', 'gradually', 'reliable', 'participate', 'afford']
             },
             b2_biz: {
-                level: 'B2 Upper-Intermediate (University / TOEIC 750+)',
+                level: 'Upper Senior High School',
                 words: ['implement', 'crucial', 'negotiate', 'significantly', 'deadline', 'carry out', 'ambitious', 'evaluate']
             }
         };
@@ -1395,6 +1467,7 @@
             posChipsContainer: document.getElementById('posChipsContainer'),
             posChipsList: document.getElementById('posChipsList'),
             studentLevelSelect: document.getElementById('studentLevelSelect'),
+            levelProfileHint: document.getElementById('levelProfileHint'),
             setCountLabel: document.getElementById('setCountLabel'),
             setCountBtns: document.querySelectorAll('.set-count-btn'),
             optInflections: document.getElementById('optInflections'),
@@ -1613,7 +1686,9 @@
         };
 
         /**
-         * Parses user input into structured word objects, honoring optional inline tags like `run (v)` or UI overrides.
+         * Parses user input into structured word objects, cleanly stripping inline POS tags
+         * (e.g., `run (v)`, `plant v.`, `invisible camera n. phrase`, `on time adv. phrase`)
+         * so POS labels never leak into the Word Bank, sentences, or Answer Key.
          */
         function parseWordsWithMetadata(rawText) {
             const chunks = rawText
@@ -1624,22 +1699,31 @@
             const seen = new Set();
             const result = [];
 
-            for (const chunk of chunks) {
-                // Check for optional inline POS annotation e.g. "run (v)" or "light (adj)"
-                const tagMatch = chunk.match(/^(.+?)\s*\((v|verb|n|noun|adj|adjective|adv|adverb|phr|phrasal)\.?$/i)
-                    || chunk.match(/^(.+?)\s*\((v|verb|n|noun|adj|adjective|adv|adverb|phr|phrasal)\.?\)$/i);
+            const mapTagToPos = (rawTag) => {
+                const t = rawTag.toLowerCase();
+                if (t.startsWith('phr') || t.includes('v. phrase') || t.includes('verb phrase')) return 'phrasal_verb';
+                if (t.startsWith('v')) return 'verb';
+                if (t.startsWith('adj')) return 'adjective';
+                if (t.startsWith('adv')) return 'adverb';
+                if (t.startsWith('n')) return 'noun';
+                return null;
+            };
 
+            for (const chunk of chunks) {
                 let cleanWord = chunk;
                 let explicitPos = null;
 
-                if (tagMatch) {
-                    cleanWord = tagMatch[1].trim();
-                    const rawTag = tagMatch[2].toLowerCase();
-                    if (rawTag.startsWith('v')) explicitPos = 'verb';
-                    else if (rawTag.startsWith('n')) explicitPos = 'noun';
-                    else if (rawTag.startsWith('adj')) explicitPos = 'adjective';
-                    else if (rawTag.startsWith('adv')) explicitPos = 'adverb';
-                    else if (rawTag.startsWith('phr')) explicitPos = 'phrasal_verb';
+                // Pattern 1: Parenthesized POS tag e.g. "run (v)", "light (adj.)", "look up (phr. v.)"
+                const parenMatch = chunk.match(/^(.+?)\s*\((phr\.?\s*v\.?|phrasal\s*verb|v\.?\s*phrase|n\.?\s*phrase|adv\.?\s*phrase|adj\.?\s*phrase|verb|noun|adjective|adverb|adj|adv|phr|v|n)\.?\)$/i);
+                // Pattern 2: Trailing unparenthesized POS tag e.g. "plant v.", "invisible camera n. phrase", "on time adv. phrase"
+                const trailingMatch = !parenMatch && chunk.match(/^(.+?)\s+(phr\.?\s*v\.?|phrasal\s*verb|v\.?\s*phrase|n\.?\s*phrase|adv\.?\s*phrase|adj\.?\s*phrase|verb|noun|adjective|adverb|adj\.|adv\.|v\.|n\.)$/i);
+
+                if (parenMatch) {
+                    cleanWord = parenMatch[1].trim();
+                    explicitPos = mapTagToPos(parenMatch[2]);
+                } else if (trailingMatch) {
+                    cleanWord = trailingMatch[1].trim();
+                    explicitPos = mapTagToPos(trailingMatch[2]);
                 }
 
                 const key = cleanWord.toLowerCase();
@@ -1749,124 +1833,121 @@
         /* =====================================================================
            3. RICH, LEVEL-CALIBRATED ESL/EFL SENTENCE & CONTEXT BANK
            ===================================================================== */
-        function getNormalizedLevelTier(levelDescription) {
-            if (levelDescription.startsWith('A1')) return 'A1';
-            if (levelDescription.startsWith('A2')) return 'A2';
-            if (levelDescription.startsWith('B2')) return 'B2';
-            if (levelDescription.startsWith('C1')) return 'C1';
-            return 'B1';
+        function getLevelTiers(levelName) {
+            return LEVEL_PROFILES[levelName]?.tiers || ['B1'];
         }
 
-        // Extensive multi-domain templates per POS, Polarity, and CEFR Level Tier
+        // Extensive multi-domain templates per POS, Polarity, and 13-Level Profile Tiers
         const SENTENCE_TEMPLATES = {
             verb: {
                 Positive: [
-                    { tiers: ['A1', 'A2'], fn: (v, inf) => ({ s: `Every Saturday morning, my older sister __________ at the community library before lunch.`, ans: inf ? v.s : v.base, hint: inf ? `${v.base}, 3rd-person -s` : `${v.base}, verb`, rule: 'Present simple 3rd-person singular' }) },
-                    { tiers: ['A1', 'A2'], fn: (v, inf) => ({ s: `Yesterday afternoon, all the students __________ together in the science classroom.`, ans: inf ? v.past : v.base, hint: inf ? `${v.base}, past tense` : `${v.base}, verb`, rule: 'Past simple affirmative' }) },
-                    { tiers: ['A1', 'A2'], fn: (v) => ({ s: `Our English teacher always tells us to __________ carefully before writing down our final answers.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Infinitive after "to"' }) },
-                    { tiers: ['A2', 'B1'], fn: (v, inf) => ({ s: `Look! The volunteers are __________ near the main entrance to welcome the visiting students.`, ans: inf ? v.ing : v.base, hint: inf ? `${v.base}, -ing form` : `${v.base}, verb`, rule: 'Present continuous affirmative' }) },
-                    { tiers: ['A2', 'B1'], fn: (v, inf) => ({ s: `Last weekend, Kevin __________ early so he could help his parents prepare for the family trip.`, ans: inf ? v.past : v.base, hint: inf ? `${v.base}, past tense` : `${v.base}, verb`, rule: 'Past simple narrative' }) },
-                    { tiers: ['B1', 'B2'], fn: (v) => ({ s: `If our team wants to finish the community project on schedule, everyone must __________ their responsibilities clearly.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Modal auxiliary "must" + base verb' }) },
-                    { tiers: ['B1', 'B2'], fn: (v, inf) => ({ s: `After reviewing feedback from customers, the product team __________ its strategy last month.`, ans: inf ? v.past : v.base, hint: inf ? `${v.base}, past tense` : `${v.base}, verb`, rule: 'Past simple with time marker "last month"' }) },
-                    { tiers: ['B1', 'B2', 'C1'], fn: (v, inf) => ({ s: `Over the past decade, modern universities have __________ new ways to support international researchers.`, ans: inf ? v.pp : v.base, hint: inf ? `${v.base}, past participle` : `${v.base}, verb`, rule: 'Present perfect "have" + past participle' }) },
-                    { tiers: ['B2', 'C1'], fn: (v) => ({ s: `Even under intense market pressure, experienced leaders consistently __________ long-term sustainability over short-term gains.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Plural subject + present simple verb' }) }
+                    { tiers: ['ELEM', 'A1'], fn: (v, inf) => ({ s: `Every morning, my older sister __________ before she eats breakfast.`, ans: inf ? v.s : v.base, hint: inf ? `${v.base}, 3rd-person -s` : `${v.base}, verb`, rule: 'Present simple 3rd-person singular' }) },
+                    { tiers: ['ELEM', 'A1'], fn: (v, inf) => ({ s: `Yesterday afternoon, the children __________ happily in the schoolyard.`, ans: inf ? v.past : v.base, hint: inf ? `${v.base}, past tense` : `${v.base}, verb`, rule: 'Past simple affirmative' }) },
+                    { tiers: ['LJHS', 'GEPT_ELEM', 'A2'], fn: (v) => ({ s: `Our English teacher always tells us to __________ carefully before writing down our answers.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Infinitive after "to"' }) },
+                    { tiers: ['LJHS', 'GEPT_ELEM', 'A2'], fn: (v, inf) => ({ s: `Look! The volunteers are __________ near the school gate to greet the new students.`, ans: inf ? v.ing : v.base, hint: inf ? `${v.base}, -ing form` : `${v.base}, verb`, rule: 'Present continuous affirmative' }) },
+                    { tiers: ['UJHS', 'GEPT_ELEM', 'A2', 'B1'], fn: (v, inf) => ({ s: `Last weekend, Kevin __________ early because he wanted to help his parents prepare for the trip.`, ans: inf ? v.past : v.base, hint: inf ? `${v.base}, past tense` : `${v.base}, verb`, rule: 'Past simple with "because" clause' }) },
+                    { tiers: ['UJHS', 'GEPT_INT', 'B1'], fn: (v, inf) => ({ s: `Although the task seemed challenging at first, our team __________ successfully before the bell rang.`, ans: inf ? v.past : v.base, hint: inf ? `${v.base}, past tense` : `${v.base}, verb`, rule: 'Concessive clause with "Although"' }) },
+                    { tiers: ['LSHS', 'GEPT_INT', 'B1'], fn: (v) => ({ s: `If our group wants to complete the science project on time, everyone must __________ responsibly.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'First conditional + modal "must"' }) },
+                    { tiers: ['USHS', 'B2'], fn: (v, inf) => ({ s: `Having reviewed extensive feedback from participants, the committee __________ its approach last month.`, ans: inf ? v.past : v.base, hint: inf ? `${v.base}, past tense` : `${v.base}, verb`, rule: 'Participial clause + past simple' }) },
+                    { tiers: ['USHS', 'B2', 'C1'], fn: (v, inf) => ({ s: `Over the past decade, leading universities have __________ innovative programs to support young researchers.`, ans: inf ? v.pp : v.base, hint: inf ? `${v.base}, past participle` : `${v.base}, verb`, rule: 'Present perfect "have" + past participle' }) },
+                    { tiers: ['C1', 'C2'], fn: (v) => ({ s: `Seldom do seasoned diplomats __________ hastily when delicate international negotiations hang in the balance.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Negative adverbial inversion + base verb' }) }
                 ],
                 Negative: [
-                    { tiers: ['A1', 'A2'], fn: (v) => ({ s: `Ben usually rides his bicycle to school, so he doesn't __________ when the weather is sunny.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Base verb after auxiliary "doesn\'t"' }) },
-                    { tiers: ['A1', 'A2'], fn: (v) => ({ s: `Because the rain started suddenly, we didn't __________ at the park yesterday evening.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Base verb after auxiliary "didn\'t"' }) },
-                    { tiers: ['A2', 'B1'], fn: (v) => ({ s: `Please do not __________ until the flight attendant announces that the plane has parked safely.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Negative imperative "do not" + base verb' }) },
-                    { tiers: ['B1', 'B2'], fn: (v) => ({ s: `Even though the instructions looked straightforward, Claire couldn't __________ without consulting her mentor.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Modal negative "couldn\'t" + base verb' }) },
-                    { tiers: ['B1', 'B2'], fn: (v) => ({ s: `Most local residents won't __________ until the city council releases the full environmental report.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Future negative "won\'t" + base verb' }) },
-                    { tiers: ['B2', 'C1'], fn: (v) => ({ s: `Despite weeks of formal discussion, neither committee was willing to __________ under those restrictive terms.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Infinitive complement after "willing to"' }) }
+                    { tiers: ['ELEM', 'A1'], fn: (v) => ({ s: `Ben rides his bike to school, so he doesn't __________ on sunny mornings.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Base verb after "doesn\'t"' }) },
+                    { tiers: ['LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (v) => ({ s: `Because the rain started suddenly, we didn't __________ at the park yesterday evening.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Base verb after "didn\'t"' }) },
+                    { tiers: ['UJHS', 'GEPT_ELEM', 'A2', 'B1'], fn: (v) => ({ s: `Please do not __________ until the teacher confirms that everyone has finished the test.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Negative imperative "do not" + base verb' }) },
+                    { tiers: ['LSHS', 'GEPT_INT', 'B1'], fn: (v) => ({ s: `Even though the instructions looked clear, Claire couldn't __________ without asking her advisor.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Modal negative "couldn\'t" + base verb' }) },
+                    { tiers: ['USHS', 'B2'], fn: (v) => ({ s: `Most local residents won't __________ until the city council publishes the complete environmental assessment.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Future negative "won\'t" + base verb' }) },
+                    { tiers: ['C1', 'C2'], fn: (v) => ({ s: `Despite weeks of protracted deliberation, neither delegation was prepared to __________ under such restrictive conditions.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Infinitive complement after "prepared to"' }) }
                 ],
                 Interrogative: [
-                    { tiers: ['A1', 'A2'], fn: (v) => ({ s: `How often do you __________ with your classmates after your afternoon classes end?`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Wh-question with "do" + base verb' }) },
-                    { tiers: ['A1', 'A2'], fn: (v) => ({ s: `Did your younger brother __________ before he went to bed last night?`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Past Yes/No question with "Did" + base verb' }) },
-                    { tiers: ['A2', 'B1'], fn: (v) => ({ s: `Can everyone in the back row __________ clearly when the speaker uses the microphone?`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Modal question "Can" + base verb' }) },
-                    { tiers: ['B1', 'B2'], fn: (v) => ({ s: `Why did the project coordinator ask our group to __________ before Friday's presentation?`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Infinitive after "ask [object] to"' }) },
-                    { tiers: ['B1', 'B2', 'C1'], fn: (v) => ({ s: `Would your department be able to __________ if we extended the submission deadline by forty-eight hours?`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Conditional question + base verb' }) },
-                    { tiers: ['B2', 'C1'], fn: (v, inf) => ({ s: `Have the senior engineers already __________ the underlying cause of the network outage?`, ans: inf ? v.pp : v.base, hint: inf ? `${v.base}, past participle` : `${v.base}, verb`, rule: 'Present perfect question "Have" + past participle' }) }
+                    { tiers: ['ELEM', 'A1'], fn: (v) => ({ s: `Do you always __________ with your friends after school?`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Present simple Yes/No question' }) },
+                    { tiers: ['LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (v) => ({ s: `Did your younger brother __________ before he went to bed last night?`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Past Yes/No question with "Did"' }) },
+                    { tiers: ['UJHS', 'GEPT_ELEM', 'A2', 'B1'], fn: (v) => ({ s: `Can everyone in the back row __________ clearly when the speaker uses the microphone?`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Modal question "Can" + base verb' }) },
+                    { tiers: ['LSHS', 'GEPT_INT', 'B1'], fn: (v) => ({ s: `Why did the project coordinator ask our group to __________ before Friday's presentation?`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Infinitive after "ask [object] to"' }) },
+                    { tiers: ['USHS', 'B2'], fn: (v) => ({ s: `Would your department be able to __________ if we extended the submission deadline by two days?`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Second conditional question + base verb' }) },
+                    { tiers: ['C1', 'C2'], fn: (v, inf) => ({ s: `Have the senior analysts already __________ the underlying cause of the discrepancy?`, ans: inf ? v.pp : v.base, hint: inf ? `${v.base}, past participle` : `${v.base}, verb`, rule: 'Present perfect question "Have" + past participle' }) }
                 ]
             },
             phrasal_verb: {
                 Positive: [
-                    { tiers: ['A2', 'B1'], fn: (v) => ({ s: `With a little patience and teamwork, our study group can easily __________ the answer before noon.`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Modal "can" + base phrasal verb' }) },
-                    { tiers: ['A2', 'B1'], fn: (v, inf) => ({ s: `Yesterday morning, Maya __________ her keys on the kitchen table right before catching the bus.`, ans: inf ? v.past : v.base, hint: inf ? `${v.base}, past tense` : `${v.base}, phrasal verb`, rule: 'Past simple phrasal verb' }) },
-                    { tiers: ['B1', 'B2'], fn: (v, inf) => ({ s: `After checking all the receipts twice, the accountant finally __________ why the monthly budget was off.`, ans: inf ? v.past : v.base, hint: inf ? `${v.base}, past tense` : `${v.base}, phrasal verb`, rule: 'Past simple phrasal verb' }) },
-                    { tiers: ['B1', 'B2', 'C1'], fn: (v) => ({ s: `During the orientation workshop, new interns learn how to __________ unexpected challenges calmly.`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Infinitive phrasal verb after "how to"' }) },
-                    { tiers: ['B2', 'C1'], fn: (v) => ({ s: `Senior specialists are often called in to __________ complex operational issues when standard routines fail.`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Purpose infinitive + phrasal verb' }) }
+                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (v) => ({ s: `Every morning, students in our class __________ together to practice English conversation.`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Present simple phrasal verb' }) },
+                    { tiers: ['UJHS', 'GEPT_ELEM', 'A2', 'B1'], fn: (v) => ({ s: `With a little patience and teamwork, our study group can easily __________ before noon.`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Modal "can" + base phrasal verb' }) },
+                    { tiers: ['LSHS', 'GEPT_INT', 'B1'], fn: (v, inf) => ({ s: `After checking all the notes twice, the student finally __________ during the afternoon workshop.`, ans: inf ? v.past : v.base, hint: inf ? `${v.base}, past tense` : `${v.base}, phrasal verb`, rule: 'Past simple phrasal verb' }) },
+                    { tiers: ['USHS', 'B2'], fn: (v) => ({ s: `During the orientation seminar, new interns learn how to __________ efficiently under tight schedules.`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Infinitive phrasal verb after "how to"' }) },
+                    { tiers: ['C1', 'C2'], fn: (v) => ({ s: `Seasoned consultants are routinely brought in to __________ when conventional procedures prove inadequate.`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Purpose infinitive + phrasal verb' }) }
                 ],
                 Negative: [
-                    { tiers: ['A2', 'B1'], fn: (v) => ({ s: `Please don't __________ so quickly—you have already made impressive progress this semester.`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Negative imperative "don\'t" + base form' }) },
-                    { tiers: ['B1', 'B2'], fn: (v) => ({ s: `Unfortunately, the technical team couldn't __________ the audio problem before the conference began.`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Modal negative "couldn\'t" + base form' }) },
-                    { tiers: ['B1', 'B2', 'C1'], fn: (v) => ({ s: `Even after the initial prototype failed, the researchers did not __________ on their core hypothesis.`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Past negative "did not" + base form' }) }
+                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (v) => ({ s: `Please don't __________ right now because the class is about to begin.`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Negative imperative "don\'t" + base form' }) },
+                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1'], fn: (v) => ({ s: `Unfortunately, the technical team couldn't __________ before the morning assembly started.`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Modal negative "couldn\'t" + base form' }) },
+                    { tiers: ['USHS', 'B2', 'C1', 'C2'], fn: (v) => ({ s: `Even after the initial proposal was rejected, the researchers did not __________ on their core objective.`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Past negative "did not" + base form' }) }
                 ],
                 Interrogative: [
-                    { tiers: ['A2', 'B1'], fn: (v) => ({ s: `How did you manage to __________ the puzzle so quickly without looking at the hints?`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Question with "manage to" + base form' }) },
-                    { tiers: ['B1', 'B2'], fn: (v) => ({ s: `Have you had a chance to __________ what caused the delay on the morning express train?`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Present perfect question + infinitive' }) },
-                    { tiers: ['B2', 'C1'], fn: (v) => ({ s: `When will the logistics committee __________ the revised schedule for next quarter's summit?`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Future Wh-question "will" + base form' }) }
+                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (v) => ({ s: `Do you want to __________ with our group after lunch today?`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Yes/No question with "want to" + base form' }) },
+                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1'], fn: (v) => ({ s: `How did you manage to __________ so quickly without looking at the answer key?`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Wh-question with "manage to" + base form' }) },
+                    { tiers: ['USHS', 'B2', 'C1', 'C2'], fn: (v) => ({ s: `When will the organizing committee __________ ahead of next quarter's international symposium?`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Future Wh-question "will" + base form' }) }
                 ]
             },
             adjective: {
                 Positive: [
-                    { tiers: ['A1', 'A2'], fn: (w) => ({ s: `Everyone on our street likes Mrs. Lin because she is always __________ to new neighbors.`, ans: w, hint: 'adjective', rule: 'Predicate adjective after linking verb "is"' }) },
-                    { tiers: ['A1', 'A2'], fn: (w) => ({ s: `Taking the MRT to Taipei Main Station is very __________ when you don't want to drive in traffic.`, ans: w, hint: 'adjective', rule: 'Adjective modified by intensifier "very"' }) },
-                    { tiers: ['A2', 'B1'], fn: (w) => ({ s: `Working with a __________ study partner makes preparing for midterm exams much less stressful.`, ans: w, hint: 'adjective', rule: 'Attributive adjective before noun' }) },
-                    { tiers: ['B1', 'B2'], fn: (w) => ({ s: `At first, several participants were __________ to speak up, but the facilitator soon warmed up the room.`, ans: w, hint: 'adjective', rule: 'Adjective + infinitive complement' }) },
-                    { tiers: ['B1', 'B2', 'C1'], fn: (w) => ({ s: `Her presentation stood out because her evidence was remarkably __________ and easy to verify.`, ans: w, hint: 'adjective', rule: 'Predicate adjective modified by adverb' }) },
-                    { tiers: ['B2', 'C1'], fn: (w) => ({ s: `In rapidly evolving industries, remaining __________ is vital for long-term organizational resilience.`, ans: w, hint: 'adjective', rule: 'Adjective complement after "remaining"' }) }
+                    { tiers: ['ELEM', 'A1'], fn: (w) => ({ s: `Our new classmate is very __________ and always smiles at everyone.`, ans: w, hint: 'adjective', rule: 'Adjective after linking verb "is"' }) },
+                    { tiers: ['LJHS', 'GEPT_ELEM', 'A2'], fn: (w) => ({ s: `Taking the MRT to the city center is very __________ when you don't want to drive.`, ans: w, hint: 'adjective', rule: 'Adjective modified by intensifier "very"' }) },
+                    { tiers: ['UJHS', 'GEPT_ELEM', 'A2', 'B1'], fn: (w) => ({ s: `Having a __________ study partner makes preparing for final exams much easier.`, ans: w, hint: 'adjective', rule: 'Attributive adjective before noun' }) },
+                    { tiers: ['LSHS', 'GEPT_INT', 'B1'], fn: (w) => ({ s: `At first, several students were __________ to share their ideas, but the teacher encouraged them warmly.`, ans: w, hint: 'adjective', rule: 'Predicate adjective + infinitive' }) },
+                    { tiers: ['USHS', 'B2'], fn: (w) => ({ s: `Her research presentation stood out because her methodology was remarkably __________ and transparent.`, ans: w, hint: 'adjective', rule: 'Predicate adjective modified by adverb' }) },
+                    { tiers: ['C1', 'C2'], fn: (w) => ({ s: `In volatile economic climates, remaining __________ is indispensable for institutional longevity.`, ans: w, hint: 'adjective', rule: 'Adjective complement after "remaining"' }) }
                 ],
                 Negative: [
-                    { tiers: ['A1', 'A2'], fn: (w) => ({ s: `The old bus timetable was not very __________, so many commuters arrived late to class.`, ans: w, hint: 'adjective', rule: 'Negative linking verb "was not" + adjective' }) },
-                    { tiers: ['A2', 'B1'], fn: (w) => ({ s: `Eating fast food every night isn't __________ if you want to stay energetic during sports season.`, ans: w, hint: 'adjective', rule: 'Negative contraction "isn\'t" + adjective' }) },
-                    { tiers: ['B1', 'B2'], fn: (w) => ({ s: `Although the new software looks sleek, its menu isn't __________ enough for first-time users.`, ans: w, hint: 'adjective', rule: 'Negative adjective + "enough"' }) },
-                    { tiers: ['B2', 'C1'], fn: (w) => ({ s: `The board declined to endorse the merger because the financial projections did not appear __________.`, ans: w, hint: 'adjective', rule: 'Negative linking verb "did not appear" + adjective' }) }
+                    { tiers: ['ELEM', 'A1'], fn: (w) => ({ s: `The old classroom was not very __________, so we opened all the windows.`, ans: w, hint: 'adjective', rule: 'Negative linking verb "was not" + adjective' }) },
+                    { tiers: ['LJHS', 'GEPT_ELEM', 'A2'], fn: (w) => ({ s: `Staying up too late isn't __________ if you have an early morning class.`, ans: w, hint: 'adjective', rule: 'Negative contraction "isn\'t" + adjective' }) },
+                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1'], fn: (w) => ({ s: `Although the new app looks modern, its layout isn't __________ enough for beginners.`, ans: w, hint: 'adjective', rule: 'Negative adjective + "enough"' }) },
+                    { tiers: ['USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `The committee declined to approve the proposal because the long-term projections did not appear __________.`, ans: w, hint: 'adjective', rule: 'Negative linking verb "did not appear" + adjective' }) }
                 ],
                 Interrogative: [
-                    { tiers: ['A1', 'A2'], fn: (w) => ({ s: `Is the new subway station __________ enough for elderly passengers to walk through easily?`, ans: w, hint: 'adjective', rule: 'Yes/No question with "Is" + adjective' }) },
-                    { tiers: ['A2', 'B1'], fn: (w) => ({ s: `Why was Daniel so __________ when the teacher asked him to join the debate team?`, ans: w, hint: 'adjective', rule: 'Wh-question with "was" + adjective' }) },
-                    { tiers: ['B1', 'B2'], fn: (w) => ({ s: `Do you think this supplier is __________ enough to handle our international orders next year?`, ans: w, hint: 'adjective', rule: 'Embedded clause "is" + adjective' }) },
-                    { tiers: ['B2', 'C1'], fn: (w) => ({ s: `How __________ would the proposed policy changes be for small family-owned businesses?`, ans: w, hint: 'adjective', rule: 'Wh-question "How + adjective"' }) }
+                    { tiers: ['ELEM', 'A1'], fn: (w) => ({ s: `Is the new library __________ for all students in our school?`, ans: w, hint: 'adjective', rule: 'Yes/No question with "Is" + adjective' }) },
+                    { tiers: ['LJHS', 'UJHS', 'GEPT_ELEM', 'A2'], fn: (w) => ({ s: `Why was Daniel so __________ when the coach asked him to join the team?`, ans: w, hint: 'adjective', rule: 'Wh-question with "was" + adjective' }) },
+                    { tiers: ['LSHS', 'GEPT_INT', 'B1'], fn: (w) => ({ s: `Do you think this plan is __________ enough to solve the traffic problem downtown?`, ans: w, hint: 'adjective', rule: 'Embedded clause "is" + adjective' }) },
+                    { tiers: ['USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `To what extent would the proposed reforms prove __________ for smaller regional enterprises?`, ans: w, hint: 'adjective', rule: 'Formal Wh-question + linking verb "prove" + adjective' }) }
                 ]
             },
             adverb: {
                 Positive: [
-                    { tiers: ['A1', 'A2'], fn: (w) => ({ s: `Please read the safety rules __________ before you start using the chemistry lab equipment.`, ans: w, hint: 'adverb', rule: 'Manner adverb modifying verb "read"' }) },
-                    { tiers: ['A2', 'B1'], fn: (w) => ({ s: `After practicing for twenty minutes every evening, Leo __________ improved his English pronunciation.`, ans: w, hint: 'adverb', rule: 'Mid-position adverb modifying verb' }) },
-                    { tiers: ['B1', 'B2'], fn: (w) => ({ s: `As the morning fog lifted over the harbor, the distant coastline __________ came into full view.`, ans: w, hint: 'adverb', rule: 'Pre-verbal adverb of manner/progression' }) },
-                    { tiers: ['B2', 'C1'], fn: (w) => ({ s: `The new regulations were phased in __________ so that local manufacturers had time to adapt.`, ans: w, hint: 'adverb', rule: 'Post-verbal adverb in passive clause' }) }
+                    { tiers: ['ELEM', 'A1'], fn: (w) => ({ s: `Please listen __________ when the teacher explains the game rules.`, ans: w, hint: 'adverb', rule: 'Manner adverb modifying verb "listen"' }) },
+                    { tiers: ['LJHS', 'UJHS', 'GEPT_ELEM', 'A2'], fn: (w) => ({ s: `After practicing every evening, Leo __________ improved his English speaking skills.`, ans: w, hint: 'adverb', rule: 'Mid-position adverb modifying verb' }) },
+                    { tiers: ['LSHS', 'GEPT_INT', 'B1'], fn: (w) => ({ s: `As the morning fog cleared over the harbor, the distant mountains __________ came into view.`, ans: w, hint: 'adverb', rule: 'Pre-verbal adverb of progression' }) },
+                    { tiers: ['USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `The updated guidelines were implemented __________ so that every department could transition smoothly.`, ans: w, hint: 'adverb', rule: 'Post-verbal adverb in passive clause' }) }
                 ],
                 Negative: [
-                    { tiers: ['A2', 'B1'], fn: (w) => ({ s: `Because the technician rushed the setup, the printer did not work __________ during the morning rush.`, ans: w, hint: 'adverb', rule: 'Adverb modifying negated verb "did not work"' }) },
-                    { tiers: ['B1', 'B2'], fn: (w) => ({ s: `True language fluency doesn't develop overnight; confidence builds __________ through daily practice.`, ans: w, hint: 'adverb', rule: 'Contrastive clause with manner adverb' }) },
-                    { tiers: ['B2', 'C1'], fn: (w) => ({ s: `The witnesses could not recall __________ what time the delivery truck had left the warehouse.`, ans: w, hint: 'adverb', rule: 'Adverb modifying negated modal verb' }) }
+                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (w) => ({ s: `Because he was in a hurry, Tom did not write his name __________ on the paper.`, ans: w, hint: 'adverb', rule: 'Adverb modifying negated verb "did not write"' }) },
+                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1'], fn: (w) => ({ s: `Good habits do not form overnight; real progress happens __________ through steady effort.`, ans: w, hint: 'adverb', rule: 'Contrastive clause with manner adverb' }) },
+                    { tiers: ['USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `Even after reviewing the transcripts, the panel could not determine __________ how the error occurred.`, ans: w, hint: 'adverb', rule: 'Adverb modifying negated modal verb' }) }
                 ],
                 Interrogative: [
-                    { tiers: ['A2', 'B1'], fn: (w) => ({ s: `Did you check your answers __________ before handing your test paper to the teacher?`, ans: w, hint: 'adverb', rule: 'Past question with final-position adverb' }) },
-                    { tiers: ['B1', 'B2'], fn: (w) => ({ s: `How __________ can your team transition to the updated workflow without delaying client shipments?`, ans: w, hint: 'adverb', rule: 'Wh-question "How + adverb"' }) },
-                    { tiers: ['B2', 'C1'], fn: (w) => ({ s: `Why did global markets react so __________ to a policy decision that economists had anticipated for months?`, ans: w, hint: 'adverb', rule: 'Wh-question with degree + manner adverb' }) }
+                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (w) => ({ s: `Did you check your homework __________ before putting it in your backpack?`, ans: w, hint: 'adverb', rule: 'Past question with final-position adverb' }) },
+                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1'], fn: (w) => ({ s: `How __________ can your team adapt to the new schedule without missing any deadlines?`, ans: w, hint: 'adverb', rule: 'Wh-question "How + adverb"' }) },
+                    { tiers: ['USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `Why did observers respond so __________ to an announcement that analysts had anticipated for weeks?`, ans: w, hint: 'adverb', rule: 'Wh-question with degree + manner adverb' }) }
                 ]
             },
             noun: {
                 Positive: [
-                    { tiers: ['A1', 'A2'], fn: (w) => ({ s: `Before leaving for the train station, please check that your __________ is packed inside your bag.`, ans: w, hint: 'noun', rule: 'Singular noun after possessive "your"' }) },
-                    { tiers: ['A2', 'B1'], fn: (w) => ({ s: `Developing a daily reading __________ is one of the best ways to expand your vocabulary naturally.`, ans: w, hint: 'noun', rule: 'Singular countable noun after article "a"' }) },
-                    { tiers: ['A2', 'B1'], fn: (w) => ({ s: `Every choice we make carries a __________, so it is wise to think ahead before acting.`, ans: w, hint: 'noun', rule: 'Object noun after article "a"' }) },
-                    { tiers: ['B1', 'B2'], fn: (w) => ({ s: `During the town hall forum, the keynote speaker emphasized the __________ of protecting coastal wetlands.`, ans: w, hint: 'noun', rule: 'Definite noun phrase "the ___ of"' }) },
-                    { tiers: ['B1', 'B2', 'C1'], fn: (w, inf) => ({ s: `Researchers spent three years analyzing the long-term __________ of hybrid work on team innovation.`, ans: inf ? pluralizeNoun(w) : w, hint: inf ? `${w}, plural noun` : `${w}, noun`, rule: 'Noun head in prepositional phrase' }) },
-                    { tiers: ['B2', 'C1'], fn: (w) => ({ s: `Without transparent communication, even a minor __________ can disrupt an entire supply chain.`, ans: w, hint: 'noun', rule: 'Singular noun after adjective "minor"' }) }
+                    { tiers: ['ELEM', 'A1'], fn: (w) => ({ s: `Look at that picture! That is a very important __________ in our lesson today.`, ans: w, hint: 'noun', rule: 'Singular noun after article "a" + adjective' }) },
+                    { tiers: ['LJHS', 'GEPT_ELEM', 'A2'], fn: (w) => ({ s: `Our teacher wrote a new __________ on the whiteboard and asked us to make a sentence with it.`, ans: w, hint: 'noun', rule: 'Singular noun after article "a"' }) },
+                    { tiers: ['UJHS', 'GEPT_ELEM', 'A2', 'B1'], fn: (w) => ({ s: `During class discussion, Emily shared an interesting __________ that surprised everyone.`, ans: w, hint: 'noun', rule: 'Object noun after article + adjective' }) },
+                    { tiers: ['LSHS', 'GEPT_INT', 'B1'], fn: (w) => ({ s: `During the community forum, the speaker highlighted the __________ of thoughtful planning.`, ans: w, hint: 'noun', rule: 'Definite noun phrase "the ___ of"' }) },
+                    { tiers: ['USHS', 'B2'], fn: (w, inf) => ({ s: `Researchers spent three years examining the long-term __________ of modern technology on daily life.`, ans: inf ? pluralizeNoun(w) : w, hint: inf ? `${w}, plural noun` : `${w}, noun`, rule: 'Noun head in prepositional phrase' }) },
+                    { tiers: ['C1', 'C2'], fn: (w) => ({ s: `Without rigorous oversight, even an overlooked __________ can undermine an entire enterprise.`, ans: w, hint: 'noun', rule: 'Singular noun after adjective "overlooked"' }) }
                 ],
                 Negative: [
-                    { tiers: ['A1', 'A2'], fn: (w) => ({ s: `I wanted to write down the homework assignment, but I didn't have a __________ in my pencil case.`, ans: w, hint: 'noun', rule: 'Object noun in negative clause' }) },
-                    { tiers: ['A2', 'B1'], fn: (w) => ({ s: `Staying up past midnight before an exam is not a good __________ if you want to stay focused.`, ans: w, hint: 'noun', rule: 'Predicate noun in negative statement' }) },
-                    { tiers: ['B1', 'B2'], fn: (w) => ({ s: `Skipping routine equipment inspections isn't a smart decision if you want to prevent a costly __________.`, ans: w, hint: 'noun', rule: 'Noun modified by adjective "costly"' }) },
-                    { tiers: ['B2', 'C1'], fn: (w) => ({ s: `Neither department anticipated such a severe __________ when they approved the initial timeline.`, ans: w, hint: 'noun', rule: 'Noun phrase after "such a severe"' }) }
+                    { tiers: ['ELEM', 'A1'], fn: (w) => ({ s: `There isn't a __________ on the desk right now.`, ans: w, hint: 'noun', rule: 'Existential negative "There isn\'t a" + noun' }) },
+                    { tiers: ['LJHS', 'GEPT_ELEM', 'A2'], fn: (w) => ({ s: `That was not an easy __________ to explain during yesterday's English class.`, ans: w, hint: 'noun', rule: 'Predicate noun in negative statement' }) },
+                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1'], fn: (w) => ({ s: `Ignoring early warning signs is never a wise __________ when managing an important project.`, ans: w, hint: 'noun', rule: 'Noun modified by adjective "wise"' }) },
+                    { tiers: ['USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `Neither committee anticipated such a complex __________ when they drafted the original agreement.`, ans: w, hint: 'noun', rule: 'Noun phrase after "such a complex"' }) }
                 ],
                 Interrogative: [
-                    { tiers: ['A1', 'A2'], fn: (w) => ({ s: `Where did you put the __________ that we borrowed from the school library yesterday?`, ans: w, hint: 'noun', rule: 'Definite noun after "the" in Wh-question' }) },
-                    { tiers: ['A2', 'B1'], fn: (w) => ({ s: `Which __________ do you usually take when you travel from New Taipei City to downtown Taipei?`, ans: w, hint: 'noun', rule: 'Interrogative determiner "Which" + noun' }) },
-                    { tiers: ['B1', 'B2'], fn: (w) => ({ s: `Have you carefully weighed every possible __________ before signing the final contract?`, ans: w, hint: 'noun', rule: 'Singular noun after quantifier "every"' }) },
-                    { tiers: ['B2', 'C1'], fn: (w) => ({ s: `What kind of __________ would convince hesitant stakeholders to back this new initiative?`, ans: w, hint: 'noun', rule: 'Noun complement in "What kind of ___"' }) }
+                    { tiers: ['ELEM', 'A1'], fn: (w) => ({ s: `Can you see the __________ in the picture on page ten?`, ans: w, hint: 'noun', rule: 'Definite noun after "the" in question' }) },
+                    { tiers: ['LJHS', 'GEPT_ELEM', 'A2'], fn: (w) => ({ s: `Which __________ did the teacher mention at the beginning of today's lesson?`, ans: w, hint: 'noun', rule: 'Interrogative determiner "Which" + noun' }) },
+                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1'], fn: (w) => ({ s: `Have you carefully considered every possible __________ before making your final choice?`, ans: w, hint: 'noun', rule: 'Singular noun after quantifier "every"' }) },
+                    { tiers: ['USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `What sort of __________ would persuade skeptical stakeholders to support this initiative?`, ans: w, hint: 'noun', rule: 'Noun complement in "What sort of ___"' }) }
                 ]
             }
         };
@@ -1900,7 +1981,7 @@
         /**
          * Performs a thorough 2-pass grammatical & structural check on every generated item:
          * Pass 1: Blank token normalization, capitalization, terminal punctuation, a/an agreement.
-         * Pass 2: Full sentence reconstruction & exact answer-key verification.
+         * Pass 2: Full sentence reconstruction & exact answer-key verification (without leaking answers on student cards).
          */
         function runTwoPassQaCheck(item) {
             let sentence = item.sentenceWithBlank.trim();
@@ -1929,7 +2010,8 @@
             }
 
             const fullSentence = sentence.replace('__________', item.answerInSentence);
-            const hasExactAnswer = fullSentence.toLowerCase().includes(item.answerInSentence.toLowerCase());
+            const hasExactAnswer = Boolean(item.answerInSentence && item.answerInSentence.trim())
+                && fullSentence.toLowerCase().includes(item.answerInSentence.toLowerCase());
             const singleBlankOnly = (sentence.match(/__________/g) || []).length === 1;
             const verified = hasExactAnswer && singleBlankOnly;
 
@@ -1940,8 +2022,8 @@
                 fullSentence,
                 verified,
                 verificationNote: verified
-                    ? `Verified ✓ • ${ruleLabel} • Key: "${item.answerInSentence}"`
-                    : `Check formatting • Key: "${item.answerInSentence}"`
+                    ? `Verified ✓ • ${ruleLabel} • Answer key double-checked`
+                    : `Check formatting • Verify blank & answer`
             };
         }
 
@@ -1991,11 +2073,12 @@
             return shuffleArray(result);
         }
 
-        function buildSentenceItem(wordObj, polarity, levelTier, allowInflections, usedTemplatesGlobal) {
+        function buildSentenceItem(wordObj, polarity, levelName, allowInflections, usedTemplatesGlobal) {
             const pos = wordObj.pos || 'noun';
             const pool = SENTENCE_TEMPLATES[pos]?.[polarity] || SENTENCE_TEMPLATES.noun[polarity];
+            const levelTiers = getLevelTiers(levelName);
 
-            let tierPool = pool.filter(t => t.tiers.includes(levelTier));
+            let tierPool = pool.filter(t => t.tiers.some(tier => levelTiers.includes(tier)));
             if (!tierPool.length) tierPool = pool;
 
             const candidates = shuffleArray(tierPool);
@@ -2017,7 +2100,7 @@
                 const baseTpl = candidates[0];
                 const built = verbForms ? baseTpl.fn(verbForms, allowInflections) : baseTpl.fn(wordObj.word, allowInflections);
                 const leadIns = [
-                    'According to our advisor, ',
+                    'According to our teacher, ',
                     'During yesterday\'s review session, ',
                     'In everyday school life, ',
                     'Before next week\'s assessment, ',
@@ -2044,8 +2127,7 @@
             });
         }
 
-        function generateAllExerciseSets(wordObjs, levelDescription, numSets, allowInflections) {
-            const levelTier = getNormalizedLevelTier(levelDescription);
+        function generateAllExerciseSets(wordObjs, levelName, numSets, allowInflections) {
             const usedTemplatesGlobal = new Set();
             const originalWords = wordObjs.map(w => w.word);
             const generatedSets = [];
@@ -2058,7 +2140,7 @@
                     const checked = buildSentenceItem(
                         wObj,
                         polarities[idx],
-                        levelTier,
+                        levelName,
                         allowInflections,
                         usedTemplatesGlobal
                     );
@@ -2285,7 +2367,7 @@
                         const refreshed = buildSentenceItem(
                             wordObj,
                             nextPolarity,
-                            getNormalizedLevelTier(els.studentLevelSelect.value),
+                            els.studentLevelSelect.value,
                             els.optInflections.checked,
                             usedGlobal
                         );
@@ -2506,6 +2588,14 @@
         /* =====================================================================
            8. EVENT LISTENERS & INITIALIZATION
            ===================================================================== */
+        function updateLevelProfileHint() {
+            const profile = LEVEL_PROFILES[els.studentLevelSelect.value];
+            if (profile && els.levelProfileHint) {
+                els.levelProfileHint.textContent = profile.desc;
+            }
+        }
+
+        els.studentLevelSelect.addEventListener('change', updateLevelProfileHint);
         els.targetWordsInput.addEventListener('input', refreshWordChipsAndCount);
 
         document.querySelectorAll('.preset-chip').forEach(btn => {
@@ -2515,6 +2605,7 @@
                 state.posOverrides = {};
                 els.targetWordsInput.value = preset.words.join('\n');
                 els.studentLevelSelect.value = preset.level;
+                updateLevelProfileHint();
                 refreshWordChipsAndCount();
                 showToast(`Loaded ${preset.words.length} sample words!`);
             });
@@ -2590,6 +2681,7 @@
 
         // Pre-populate initial state cleanly on load
         window.addEventListener('DOMContentLoaded', () => {
+            updateLevelProfileHint();
             refreshWordChipsAndCount();
         });
     </script>
