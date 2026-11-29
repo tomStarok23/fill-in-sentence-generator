@@ -1522,7 +1522,7 @@
             },
             cap: {
                 level: 'Upper Junior High School',
-                words: ['convenient', 'decide', 'borrow', 'carefully', 'habit', 'look for', 'arrive', 'healthy']
+                words: ['make money', 'safer', 'invisible', 'take a test', 'immediately', 'graduate school', 'prediction', 'study abroad']
             },
             gept_int: {
                 level: 'GEPT Intermediate',
@@ -1751,29 +1751,40 @@
             'gentle', 'genuine', 'glad', 'global', 'grateful', 'happy', 'harmful', 'healthy', 'helpful',
             'honest', 'humble', 'hungry', 'ideal', 'important', 'impossible', 'impressive', 'independent',
             'innocent', 'innovative', 'intelligent', 'interested', 'interesting', 'kind', 'lazy', 'loyal',
-            'lucky', 'mature', 'modern', 'modest', 'natural', 'necessary', 'nervous', 'obvious', 'ordinary',
+            'lucky', 'mature', 'messy', 'modern', 'modest', 'natural', 'necessary', 'nervous', 'obvious', 'ordinary',
             'organized', 'patient', 'peaceful', 'perfect', 'polite', 'popular', 'positive', 'possible',
             'powerful', 'practical', 'precious', 'precise', 'proud', 'punctual', 'quiet', 'rare', 'reasonable',
-            'recent', 'reliable', 'reluctant', 'remarkable', 'responsible', 'rich', 'safe', 'satisfied',
+            'recent', 'relaxing', 'reliable', 'reluctant', 'remarkable', 'responsible', 'rich', 'safe', 'satisfied',
             'scared', 'selfish', 'sensitive', 'serious', 'shy', 'significant', 'similar', 'simple',
-            'sincere', 'smart', 'smooth', 'social', 'special', 'strict', 'strong', 'stubborn', 'successful',
+            'sincere', 'smart', 'smelly', 'smooth', 'social', 'special', 'strict', 'strong', 'stubborn', 'successful',
             'suitable', 'sure', 'surprised', 'sustainable', 'talented', 'terrible', 'thirsty', 'thoughtful',
             'tidy', 'tired', 'traditional', 'typical', 'unique', 'urgent', 'useful', 'valuable', 'various',
             'visible', 'vital', 'wealthy', 'wise'
         ]);
 
-        const POS_CYCLE = ['verb', 'noun', 'adjective', 'adverb', 'phrasal_verb'];
+        const COMPARATIVE_ADJECTIVES = new Set([
+            'safer', 'better', 'worse', 'faster', 'slower', 'easier', 'harder', 'cheaper', 'stronger',
+            'weaker', 'healthier', 'cleaner', 'dirtier', 'quieter', 'louder', 'brighter', 'darker',
+            'bigger', 'smaller', 'larger', 'longer', 'shorter', 'higher', 'lower', 'warmer', 'colder',
+            'cooler', 'hotter', 'closer', 'farther', 'further', 'earlier', 'later', 'smarter', 'wiser',
+            'happier', 'busier', 'heavier', 'lighter', 'wider', 'narrower', 'deeper', 'richer', 'poorer',
+            'younger', 'older', 'newer', 'friendlier', 'simpler', 'clearer', 'more convenient', 'more expensive',
+            'more comfortable', 'more effective', 'more reliable', 'more popular', 'more important'
+        ]);
+
+        const POS_CYCLE = ['verb', 'noun', 'adjective', 'comp_adj', 'adverb', 'phrasal_verb'];
         const POS_LABELS = {
             verb: 'v.',
             noun: 'n.',
             adjective: 'adj.',
+            comp_adj: 'comp. adj.',
             adverb: 'adv.',
             phrasal_verb: 'phr. v.'
         };
 
         /**
          * Parses user input into structured word objects, cleanly stripping inline POS tags
-         * (e.g., `run (v)`, `plant v.`, `invisible camera n. phrase`, `on time adv. phrase`)
+         * (e.g., `run (v)`, `plant v.`, `invisible camera n. phrase`, `on time adv. phrase`, `safer comp. adj.`)
          * so POS labels never leak into the Word Bank, sentences, or Answer Key.
          */
         function parseWordsWithMetadata(rawText) {
@@ -1787,6 +1798,7 @@
 
             const mapTagToPos = (rawTag) => {
                 const t = rawTag.toLowerCase();
+                if (t.startsWith('comp')) return 'comp_adj';
                 if (t.startsWith('phr') || t.includes('v. phrase') || t.includes('verb phrase')) return 'phrasal_verb';
                 if (t.startsWith('v')) return 'verb';
                 if (t.startsWith('adj')) return 'adjective';
@@ -1799,10 +1811,10 @@
                 let cleanWord = chunk;
                 let explicitPos = null;
 
-                // Pattern 1: Parenthesized POS tag e.g. "run (v)", "light (adj.)", "look up (phr. v.)"
-                const parenMatch = chunk.match(/^(.+?)\s*\((phr\.?\s*v\.?|phrasal\s*verb|v\.?\s*phrase|n\.?\s*phrase|adv\.?\s*phrase|adj\.?\s*phrase|verb|noun|adjective|adverb|adj|adv|phr|v|n)\.?\)$/i);
+                // Pattern 1: Parenthesized POS tag e.g. "run (v)", "light (adj.)", "safer (comp. adj.)"
+                const parenMatch = chunk.match(/^(.+?)\s*\((comp\.?\s*adj\.?|comparative|phr\.?\s*v\.?|phrasal\s*verb|v\.?\s*phrase|n\.?\s*phrase|adv\.?\s*phrase|adj\.?\s*phrase|verb|noun|adjective|adverb|adj|adv|phr|v|n)\.?\)$/i);
                 // Pattern 2: Trailing unparenthesized POS tag e.g. "plant v.", "invisible camera n. phrase", "on time adv. phrase"
-                const trailingMatch = !parenMatch && chunk.match(/^(.+?)\s+(phr\.?\s*v\.?|phrasal\s*verb|v\.?\s*phrase|n\.?\s*phrase|adv\.?\s*phrase|adj\.?\s*phrase|verb|noun|adjective|adverb|adj\.|adv\.|v\.|n\.)$/i);
+                const trailingMatch = !parenMatch && chunk.match(/^(.+?)\s+(comp\.?\s*adj\.?|comparative|phr\.?\s*v\.?|phrasal\s*verb|v\.?\s*phrase|n\.?\s*phrase|adv\.?\s*phrase|adj\.?\s*phrase|verb|noun|adjective|adverb|adj\.|adv\.|v\.|n\.)$/i);
 
                 if (parenMatch) {
                     cleanWord = parenMatch[1].trim();
@@ -1830,6 +1842,10 @@
             const clean = word.trim().toLowerCase();
             const tokens = clean.split(/\s+/);
 
+            if (COMPARATIVE_ADJECTIVES.has(clean) || /^more\s+\w+$/.test(clean)) {
+                return 'comp_adj';
+            }
+
             if (tokens.length > 1) {
                 const particles = new Set(['up', 'out', 'off', 'on', 'in', 'into', 'over', 'away', 'back', 'down', 'after', 'for', 'with', 'through']);
                 if (COMMON_VERBS.has(tokens[0]) || particles.has(tokens[tokens.length - 1])) {
@@ -1840,6 +1856,21 @@
 
             if (COMMON_VERBS.has(clean)) return 'verb';
             if (COMMON_ADJECTIVES.has(clean)) return 'adjective';
+
+            // Comparative -er adjectives (excluding common agent nouns/verbs ending in -er)
+            const nonCompEr = new Set([
+                'teacher', 'worker', 'driver', 'player', 'singer', 'writer', 'reader', 'runner', 'leader',
+                'owner', 'member', 'partner', 'customer', 'manager', 'officer', 'soldier', 'farmer', 'builder',
+                'painter', 'winner', 'loser', 'speaker', 'listener', 'visitor', 'neighbor', 'stranger',
+                'water', 'paper', 'letter', 'number', 'matter', 'answer', 'order', 'offer', 'cover', 'enter',
+                'gather', 'bother', 'remember', 'consider', 'deliver', 'discover', 'recover', 'transfer',
+                'winter', 'summer', 'dinner', 'butter', 'sugar', 'silver', 'finger', 'shoulder', 'sister',
+                'brother', 'mother', 'father', 'daughter', 'computer', 'printer', 'speaker', 'charger', 'corner',
+                'river', 'tower', 'flower', 'shower', 'power', 'center', 'chapter', 'character', 'theater'
+            ]);
+            if (clean.endsWith('er') && clean.length >= 5 && !nonCompEr.has(clean) && /(ier|ter|der|ger|ner|per|fer|ker|ler|mer|ser|ver|zer)$/.test(clean)) {
+                return 'comp_adj';
+            }
 
             if (clean.endsWith('ly') && clean.length > 4 && !['family', 'reply', 'supply', 'apply', 'rely', 'ally', 'assembly'].includes(clean)) {
                 return 'adverb';
@@ -1928,6 +1959,186 @@
          * always receives natural, unambiguous, domain-accurate sentences even offline.
          */
         const SEMANTIC_LEXICON = {
+            'make money': {
+                pos: 'phrasal_verb',
+                Positive: [
+                    { s: 'Many university students work part-time on weekends to __________ for their living expenses.', ans: 'make money', hint: 'verb phrase', rule: 'Infinitive of purpose "to" + base verb phrase' },
+                    { s: 'Small local cafés often __________ by selling freshly baked pastries during the morning rush.', ans: 'make money', hint: 'verb phrase', rule: 'Present simple plural verb phrase' }
+                ],
+                Negative: [
+                    { s: 'Our school charity bake sale did not __________ because heavy rain kept visitors away.', ans: 'make money', hint: 'verb phrase', rule: 'Past negative "did not" + base verb phrase' },
+                    { s: 'Most hobby bloggers don\'t __________ right away; it usually takes months to build an audience.', ans: 'make money', hint: 'verb phrase', rule: 'Present negative "don\'t" + base form' }
+                ],
+                Interrogative: [
+                    { s: 'How do online content creators __________ from their educational videos?', ans: 'make money', hint: 'verb phrase', rule: 'Wh-question with auxiliary "do" + base form' },
+                    { s: 'Did your class booth __________ during the school fair last Saturday?', ans: 'make money', hint: 'verb phrase', rule: 'Past Yes/No question with "Did" + base form' }
+                ]
+            },
+            'take a test': {
+                pos: 'phrasal_verb',
+                Positive: [
+                    { s: 'All Grade 9 students __________ in the main auditorium every Friday morning.', ans: 'take a test', hint: 'verb phrase', rule: 'Present simple plural verb phrase' },
+                    { s: 'Before receiving a driver\'s license, every applicant must __________ on traffic rules.', ans: 'take a test', hint: 'verb phrase', rule: 'Modal "must" + base verb phrase' }
+                ],
+                Negative: [
+                    { s: 'Students do not __________ on the first day of the new semester.', ans: 'take a test', hint: 'verb phrase', rule: 'Present negative "do not" + base form' },
+                    { s: 'Because Marcus was absent with a fever, he couldn\'t __________ with the rest of his class.', ans: 'take a test', hint: 'verb phrase', rule: 'Past modal negative "couldn\'t" + base form' }
+                ],
+                Interrogative: [
+                    { s: 'When will your English class __________ on Chapter 4?', ans: 'take a test', hint: 'verb phrase', rule: 'Future Wh-question "will + subject + base form"' },
+                    { s: 'Did you have to __________ to enter the advanced science program?', ans: 'take a test', hint: 'verb phrase', rule: 'Past Yes/No question "have to" + base form' }
+                ]
+            },
+            'safer': {
+                pos: 'comp_adj',
+                Positive: [
+                    { s: 'Wearing a helmet makes riding a bicycle along busy city streets much __________.', ans: 'safer', hint: 'comparative adj.', rule: 'Object complement comparative after "much"' },
+                    { s: 'With the new LED street lamps installed, walking home at night feels __________ than before.', ans: 'safer', hint: 'comparative adj.', rule: 'Comparative adjective + "than before"' }
+                ],
+                Negative: [
+                    { s: 'Driving fast in heavy fog is definitely not __________ than taking the train.', ans: 'safer', hint: 'comparative adj.', rule: 'Negative comparative "not ___ than"' },
+                    { s: 'Using an unverified password isn\'t __________ than enabling two-step verification.', ans: 'safer', hint: 'comparative adj.', rule: 'Negative linking verb + comparative + "than"' }
+                ],
+                Interrogative: [
+                    { s: 'Is the new pedestrian bridge __________ than crossing the wide intersection below?', ans: 'safer', hint: 'comparative adj.', rule: 'Yes/No comparative question "Is ... ___ than"' },
+                    { s: 'Which route is __________ for elementary school children walking to school in the morning?', ans: 'safer', hint: 'comparative adj.', rule: 'Wh-question comparing two options' }
+                ]
+            },
+            'safe': {
+                pos: 'adjective',
+                Positive: [
+                    { s: 'Please keep your passport and wallet in a __________ place while traveling.', ans: 'safe', hint: 'adjective', rule: 'Attributive adjective before noun "place"' },
+                    { s: 'The lifeguards checked the waves to make sure the beach was __________ for swimmers.', ans: 'safe', hint: 'adjective', rule: 'Predicate adjective after "was"' }
+                ],
+                Negative: [
+                    { s: 'It is not __________ to cross the street while looking down at your smartphone.', ans: 'safe', hint: 'adjective', rule: 'Negative predicate adjective "is not ___ to"' },
+                    { s: 'The old wooden bridge wasn\'t __________ enough for heavy trucks to cross.', ans: 'safe', hint: 'adjective', rule: 'Negative linking verb + adjective + "enough"' }
+                ],
+                Interrogative: [
+                    { s: 'Is it __________ to drink the tap water in this mountain village?', ans: 'safe', hint: 'adjective', rule: 'Yes/No question "Is it ___ to"' },
+                    { s: 'Do you feel __________ walking through the park after sunset?', ans: 'safe', hint: 'adjective', rule: 'Linking verb "feel" + predicate adjective' }
+                ]
+            },
+            'invisible': {
+                pos: 'adjective',
+                Positive: [
+                    { s: 'The secret message was written in __________ ink that only appears under ultraviolet light.', ans: 'invisible', hint: 'adjective', rule: 'Attributive adjective modifying "ink"' },
+                    { s: 'Most microscopic bacteria are completely __________ to the naked human eye.', ans: 'invisible', hint: 'adjective', rule: 'Predicate adjective + "to the naked eye"' }
+                ],
+                Negative: [
+                    { s: 'Even in thick morning mist, the tall radio tower was not completely __________ from the hill.', ans: 'invisible', hint: 'adjective', rule: 'Negative predicate adjective "was not ___"' },
+                    { s: 'Air pollution may seem __________, yet it still affects our health every day.', ans: 'invisible', hint: 'adjective', rule: 'Linking verb "seem" + predicate adjective' }
+                ],
+                Interrogative: [
+                    { s: 'Why are certain gases in the atmosphere __________ even when they have a strong smell?', ans: 'invisible', hint: 'adjective', rule: 'Wh-question with plural subject + adjective' },
+                    { s: 'Is the tiny security lens truly __________ behind the dark glass panel?', ans: 'invisible', hint: 'adjective', rule: 'Yes/No question with predicate adjective' }
+                ]
+            },
+            'invisible camera': {
+                pos: 'noun',
+                Positive: [
+                    { s: 'The museum installed a tiny __________ inside the ceiling frame to protect the rare paintings.', ans: 'invisible camera', hint: 'noun phrase', rule: 'Singular noun phrase after indefinite article "a"' },
+                    { s: 'In the spy movie, the agent wore glasses equipped with an __________.', ans: 'invisible camera', hint: 'noun phrase', rule: 'Noun phrase after article "an"' }
+                ],
+                Negative: [
+                    { s: 'Hotels are strictly forbidden from hiding an __________ inside any guest room.', ans: 'invisible camera', hint: 'noun phrase', rule: 'Object noun phrase after "an"' },
+                    { s: 'There wasn\'t an __________ in the hallway, so nobody recorded who left the package.', ans: 'invisible camera', hint: 'noun phrase', rule: 'Existential negative "There wasn\'t an"' }
+                ],
+                Interrogative: [
+                    { s: 'Did the detective discover an __________ hidden behind the bookshelf?', ans: 'invisible camera', hint: 'noun phrase', rule: 'Past Yes/No question + object noun phrase' },
+                    { s: 'Where did the engineering team place the __________ during the wildlife experiment?', ans: 'invisible camera', hint: 'noun phrase', rule: 'Wh-question + definite noun phrase' }
+                ]
+            },
+            'graduate school': {
+                pos: 'noun',
+                Positive: [
+                    { s: 'After earning her bachelor\'s degree in biology, Hannah applied to __________ to study genetics.', ans: 'graduate school', hint: 'noun phrase', rule: 'Prepositional object "applied to ___"' },
+                    { s: 'Many engineers return to __________ after working for two or three years in industry.', ans: 'graduate school', hint: 'noun phrase', rule: 'Prepositional phrase "return to ___"' }
+                ],
+                Negative: [
+                    { s: 'David decided not to attend __________ right after college because he wanted full-time work experience first.', ans: 'graduate school', hint: 'noun phrase', rule: 'Direct object in negative infinitive clause' },
+                    { s: 'You don\'t necessarily need to go to __________ to start a successful career in software design.', ans: 'graduate school', hint: 'noun phrase', rule: 'Prepositional object "go to ___" in negative clause' }
+                ],
+                Interrogative: [
+                    { s: 'Which university are you planning to apply to for __________ next fall?', ans: 'graduate school', hint: 'noun phrase', rule: 'Wh-question with prepositional phrase "for ___"' },
+                    { s: 'Did your older sister receive a scholarship for __________ in the United States?', ans: 'graduate school', hint: 'noun phrase', rule: 'Past Yes/No question + "for ___"' }
+                ]
+            },
+            'prediction': {
+                pos: 'noun',
+                Positive: [
+                    { s: 'The weather forecaster\'s __________ about heavy afternoon rain turned out to be completely accurate.', ans: 'prediction', hint: 'singular noun', rule: 'Possessive noun phrase subject' },
+                    { s: 'Before conducting the science experiment, each student wrote down a __________ in their lab notebook.', ans: 'prediction', hint: 'singular noun', rule: 'Singular countable noun after "a"' }
+                ],
+                Negative: [
+                    { s: 'Nobody believed the economist\'s bold __________ until housing prices actually began to fall.', ans: 'prediction', hint: 'singular noun', rule: 'Direct object noun in negative clause' },
+                    { s: 'Making a reliable __________ about earthquakes remains one of the hardest challenges in geology.', ans: 'prediction', hint: 'singular noun', rule: 'Object noun after "Making a reliable"' }
+                ],
+                Interrogative: [
+                    { s: 'Did your __________ about the final score of the championship game come true?', ans: 'prediction', hint: 'singular noun', rule: 'Possessive determiner "your" + singular noun' },
+                    { s: 'What is your __________ for how artificial intelligence will change classrooms over the next ten years?', ans: 'prediction', hint: 'singular noun', rule: 'Wh-question "What is your ___"' }
+                ]
+            },
+            'immediately': {
+                pos: 'adverb',
+                Positive: [
+                    { s: 'When the fire alarm rang, all students left the classroom __________ and walked to the sports field.', ans: 'immediately', hint: 'adverb', rule: 'Post-verbal manner/time adverb' },
+                    { s: 'Please let the school nurse know __________ if you feel dizzy during PE class.', ans: 'immediately', hint: 'adverb', rule: 'Imperative clause + end-position adverb' }
+                ],
+                Negative: [
+                    { s: 'Because the email landed in his spam folder, Mr. Lin did not reply to the message __________.', ans: 'immediately', hint: 'adverb', rule: 'End-position adverb in negative clause' },
+                    { s: 'The medicine doesn\'t work __________; it usually takes about thirty minutes to relieve a headache.', ans: 'immediately', hint: 'adverb', rule: 'Present negative verb + adverb' }
+                ],
+                Interrogative: [
+                    { s: 'Why didn\'t you call the clinic __________ when you noticed the high fever?', ans: 'immediately', hint: 'adverb', rule: 'Negative Wh-question + time adverb' },
+                    { s: 'Should we report the broken window to the office __________ or wait until after lunch?', ans: 'immediately', hint: 'adverb', rule: 'Modal question with alternative "or"' }
+                ]
+            },
+            'criminal': {
+                pos: 'noun',
+                Positive: [
+                    { s: 'Security camera footage helped the police identify the __________ within twenty-four hours.', ans: 'criminal', hint: 'singular noun', rule: 'Direct object after definite article "the"' },
+                    { s: 'Every __________ must face a fair trial in court before a judge decides the punishment.', ans: 'criminal', hint: 'singular noun', rule: 'Singular noun after determiner "Every"' }
+                ],
+                Negative: [
+                    { s: 'Without clear fingerprints or witnesses, the detectives could not catch the __________ right away.', ans: 'criminal', hint: 'singular noun', rule: 'Object noun in negative modal clause' },
+                    { s: 'The suspect claimed he was not a __________ and offered an alibi for that evening.', ans: 'criminal', hint: 'singular noun', rule: 'Predicate noun after "was not a"' }
+                ],
+                Interrogative: [
+                    { s: 'How did the police track down the __________ after he fled the scene?', ans: 'criminal', hint: 'singular noun', rule: 'Wh-question with phrasal verb + noun object' },
+                    { s: 'Did the witness recognize the __________ from the lineup at the police station?', ans: 'criminal', hint: 'singular noun', rule: 'Past Yes/No question + definite noun' }
+                ]
+            },
+            'plant': {
+                pos: 'verb',
+                Positive: [
+                    { s: 'Every spring, students in the gardening club __________ sunflowers and tomatoes behind the library.', ans: 'plant', hint: 'verb', rule: 'Present simple plural verb' },
+                    { s: 'Volunteers gathered on Earth Day to __________ hundreds of young trees along the riverbank.', ans: 'plant', hint: 'verb', rule: 'Infinitive of purpose "to" + base verb' }
+                ],
+                Negative: [
+                    { s: 'Farmers do not __________ tropical fruit trees in regions where winter frost is common.', ans: 'plant', hint: 'verb', rule: 'Present negative "do not" + base verb' },
+                    { s: 'We didn\'t __________ any vegetable seeds last week because the soil was still too dry.', ans: 'plant', hint: 'verb', rule: 'Past negative "didn\'t" + base verb' }
+                ],
+                Interrogative: [
+                    { s: 'When is the best season to __________ strawberry seedlings in northern Taiwan?', ans: 'plant', hint: 'verb', rule: 'Infinitive after "best season to"' },
+                    { s: 'Did your grandparents __________ those bamboo trees in their backyard decades ago?', ans: 'plant', hint: 'verb', rule: 'Past Yes/No question with "Did" + base verb' }
+                ]
+            },
+            'seed': {
+                pos: 'noun',
+                Positive: [
+                    { s: 'Each student placed a single bean __________ on damp cotton to watch it sprout in science class.', ans: 'seed', hint: 'singular noun', rule: 'Compound noun "bean ___" after "a single"' },
+                    { s: 'With enough sunlight and water, a tiny __________ can eventually grow into a tall oak tree.', ans: 'seed', hint: 'singular noun', rule: 'Singular countable subject after "a tiny"' }
+                ],
+                Negative: [
+                    { s: 'A __________ will not sprout if it is buried too deep beneath hard, dry soil.', ans: 'seed', hint: 'singular noun', rule: 'Singular subject in future negative clause' },
+                    { s: 'This variety of watermelon doesn\'t have a single black __________ inside the sweet red flesh.', ans: 'seed', hint: 'singular noun', rule: 'Object noun after "a single black"' }
+                ],
+                Interrogative: [
+                    { s: 'How long does it take for a sunflower __________ to sprout after you water it?', ans: 'seed', hint: 'singular noun', rule: 'Compound noun "sunflower ___" in question' },
+                    { s: 'Which type of __________ did you sow in the flower pot by the classroom window?', ans: 'seed', hint: 'singular noun', rule: 'Prepositional object "type of ___"' }
+                ]
+            },
             'traffic': {
                 pos: 'noun',
                 Positive: [
@@ -2065,7 +2276,7 @@
             }
         };
 
-        // Semantically neutral fallback templates for general words when offline (never uses absurd physical containers like pencil cases or libraries)
+        // Universally neutral, grammatically safe fallback templates for general words when offline
         const SENTENCE_TEMPLATES = {
             verb: {
                 Positive: [
@@ -2076,7 +2287,7 @@
                     { tiers: ['USHS', 'B2', 'C1', 'C2'], fn: (v, inf) => ({ s: `Over the past decade, researchers have __________ new methods to address complex global challenges.`, ans: inf ? v.pp : v.base, hint: inf ? `${v.base}, past participle` : `${v.base}, verb`, rule: 'Present perfect "have" + past participle' }) }
                 ],
                 Negative: [
-                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (v) => ({ s: `Because it started raining heavily, we didn't __________ outside yesterday afternoon.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Base verb after "didn\'t"' }) },
+                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (v) => ({ s: `Because the weather turned cold and rainy, we didn't __________ yesterday afternoon.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Base verb after "didn\'t"' }) },
                     { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1'], fn: (v) => ({ s: `Even though the instructions seemed simple, Claire couldn't __________ without extra guidance.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Modal negative "couldn\'t" + base verb' }) },
                     { tiers: ['USHS', 'B2', 'C1', 'C2'], fn: (v) => ({ s: `Most members of the committee won't __________ until all relevant evidence has been reviewed.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Future negative "won\'t" + base verb' }) }
                 ],
@@ -2088,32 +2299,44 @@
             },
             phrasal_verb: {
                 Positive: [
-                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (v) => ({ s: `Every afternoon, students in our club __________ together to practice their skills.`, ans: v.base, hint: `${v.base}, verb phrase`, rule: 'Present simple verb phrase' }) },
-                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1'], fn: (v) => ({ s: `With steady effort and good teamwork, our group can easily __________ before noon.`, ans: v.base, hint: `${v.base}, verb phrase`, rule: 'Modal "can" + base verb phrase' }) },
-                    { tiers: ['USHS', 'B2', 'C1', 'C2'], fn: (v) => ({ s: `During the training seminar, new staff members learn how to __________ effectively under pressure.`, ans: v.base, hint: `${v.base}, verb phrase`, rule: 'Infinitive after "how to"' }) }
+                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (v) => ({ s: `During the weekend, many people like to __________ when they have extra free time.`, ans: v.base, hint: `${v.base}, verb phrase`, rule: 'Infinitive after "like to"' }) },
+                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1'], fn: (v) => ({ s: `With careful planning and steady effort, anyone can __________ over time.`, ans: v.base, hint: `${v.base}, verb phrase`, rule: 'Modal "can" + base verb phrase' }) },
+                    { tiers: ['USHS', 'B2', 'C1', 'C2'], fn: (v) => ({ s: `During the workshop, participants discussed practical ways to __________ effectively.`, ans: v.base, hint: `${v.base}, verb phrase`, rule: 'Infinitive after "ways to"' }) }
                 ],
                 Negative: [
-                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (v) => ({ s: `Please don't __________ right now because the presentation is about to start.`, ans: v.base, hint: `${v.base}, verb phrase`, rule: 'Negative imperative "don\'t" + base form' }) },
-                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1', 'USHS', 'B2', 'C1', 'C2'], fn: (v) => ({ s: `Unfortunately, the organizers couldn't __________ before the morning session began.`, ans: v.base, hint: `${v.base}, verb phrase`, rule: 'Modal negative "couldn\'t" + base form' }) }
+                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (v) => ({ s: `Because everyone was busy preparing for exams, we didn't __________ last weekend.`, ans: v.base, hint: `${v.base}, verb phrase`, rule: 'Past negative "didn\'t" + base form' }) },
+                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1', 'USHS', 'B2', 'C1', 'C2'], fn: (v) => ({ s: `Unfortunately, the team couldn't __________ before the end of the month.`, ans: v.base, hint: `${v.base}, verb phrase`, rule: 'Modal negative "couldn\'t" + base form' }) }
                 ],
                 Interrogative: [
-                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (v) => ({ s: `Do you plan to __________ with our study group after class today?`, ans: v.base, hint: `${v.base}, verb phrase`, rule: 'Yes/No question with "plan to"' }) },
-                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1', 'USHS', 'B2', 'C1', 'C2'], fn: (v) => ({ s: `How did you manage to __________ so smoothly despite the tight schedule?`, ans: v.base, hint: `${v.base}, verb phrase`, rule: 'Wh-question with "manage to"' }) }
+                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (v) => ({ s: `Do you plan to __________ during the upcoming holiday break?`, ans: v.base, hint: `${v.base}, verb phrase`, rule: 'Yes/No question with "plan to"' }) },
+                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1', 'USHS', 'B2', 'C1', 'C2'], fn: (v) => ({ s: `How did you manage to __________ despite having such a busy schedule?`, ans: v.base, hint: `${v.base}, verb phrase`, rule: 'Wh-question with "manage to"' }) }
                 ]
             },
             adjective: {
                 Positive: [
-                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (w) => ({ s: `Everyone agreed that the new community center is very __________ for local families.`, ans: w, hint: 'adjective', rule: 'Predicate adjective after "is very"' }) },
-                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1'], fn: (w) => ({ s: `Having a __________ plan makes working together on a group assignment much smoother.`, ans: w, hint: 'adjective', rule: 'Attributive adjective modifying noun' }) },
-                    { tiers: ['USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `Her proposal stood out because her reasoning was remarkably __________ and well-supported.`, ans: w, hint: 'adjective', rule: 'Predicate adjective modified by adverb' }) }
+                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (w) => ({ s: `Everyone agreed that the final result looked truly __________ after all that hard work.`, ans: w, hint: 'adjective', rule: 'Predicate adjective after linking verb "looked"' }) },
+                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1'], fn: (w) => ({ s: `Many visitors remarked on how __________ the entire environment seemed during their stay.`, ans: w, hint: 'adjective', rule: 'Exclamative/interrogative degree "how" + adjective' }) },
+                    { tiers: ['USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `Observers noted that the overall condition remained remarkably __________ throughout the study.`, ans: w, hint: 'adjective', rule: 'Predicate adjective after "remained remarkably"' }) }
                 ],
                 Negative: [
-                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (w) => ({ s: `The old schedule wasn't very __________, so we decided to change it this week.`, ans: w, hint: 'adjective', rule: 'Negative linking verb "wasn\'t" + adjective' }) },
-                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1', 'USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `Although the idea sounded promising at first, the outcome did not prove __________ enough.`, ans: w, hint: 'adjective', rule: 'Negative linking verb + adjective + "enough"' }) }
+                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (w) => ({ s: `At first glance, the situation did not seem __________ to anyone in the room.`, ans: w, hint: 'adjective', rule: 'Negative linking verb "did not seem" + adjective' }) },
+                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1', 'USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `Although people had high expectations, the outcome proved not to be __________ at all.`, ans: w, hint: 'adjective', rule: 'Negative infinitive copula + predicate adjective' }) }
                 ],
                 Interrogative: [
-                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (w) => ({ s: `Is the new arrangement __________ for everyone in your class?`, ans: w, hint: 'adjective', rule: 'Yes/No question with "Is" + adjective' }) },
-                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1', 'USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `Do you think this approach is __________ enough to achieve our long-term goals?`, ans: w, hint: 'adjective', rule: 'Embedded clause "is" + adjective' }) }
+                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (w) => ({ s: `Did the new setup look __________ when you checked it this morning?`, ans: w, hint: 'adjective', rule: 'Past Yes/No question with linking verb + adjective' }) },
+                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1', 'USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `Would you describe the current condition as __________ compared to last year?`, ans: w, hint: 'adjective', rule: 'Prepositional complement "describe ... as" + adjective' }) }
+                ]
+            },
+            comp_adj: {
+                Positive: [
+                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (w) => ({ s: `After the recent upgrades, the new system is much __________ than the old one.`, ans: w, hint: 'comparative adj.', rule: 'Comparative adjective + "than"' }) },
+                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1', 'USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `Experts confirmed that the updated design performs significantly __________ than earlier models.`, ans: w, hint: 'comparative adj.', rule: 'Intensifier "significantly" + comparative + "than"' }) }
+                ],
+                Negative: [
+                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2', 'UJHS', 'LSHS', 'GEPT_INT', 'B1', 'USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `Taking the shortcut through the alley is definitely not __________ than staying on the main avenue.`, ans: w, hint: 'comparative adj.', rule: 'Negative comparative "not ___ than"' }) }
+                ],
+                Interrogative: [
+                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2', 'UJHS', 'LSHS', 'GEPT_INT', 'B1', 'USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `Do you think the second option is __________ than the first one we discussed?`, ans: w, hint: 'comparative adj.', rule: 'Yes/No comparative question "is ___ than"' }) }
                 ]
             },
             adverb: {
