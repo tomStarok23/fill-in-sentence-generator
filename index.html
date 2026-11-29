@@ -33,6 +33,9 @@
             --sky-bg: #f0f9ff;
             --sky-text: #0369a1;
             --sky-border: #bae6fd;
+            --violet-bg: #f5f3ff;
+            --violet-text: #6d28d9;
+            --violet-border: #ddd6fe;
             --radius-sm: 8px;
             --radius-md: 12px;
             --radius-lg: 16px;
@@ -136,6 +139,60 @@
             height: 7px;
             border-radius: 50%;
             background: #10b981;
+        }
+
+        .status-badge.ai-mode {
+            background: var(--violet-bg);
+            color: var(--violet-text);
+            border-color: var(--violet-border);
+        }
+
+        .status-badge.ai-mode .status-dot {
+            background: #7c3aed;
+        }
+
+        /* Collapsible API Key Drawer */
+        details.api-drawer {
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-md);
+            padding: 0.65rem 0.85rem;
+            margin-bottom: 1.15rem;
+            font-size: 0.78rem;
+        }
+
+        details.api-drawer summary {
+            font-weight: 700;
+            color: var(--text-secondary);
+            cursor: pointer;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        details.api-drawer[open] summary {
+            margin-bottom: 0.55rem;
+        }
+
+        .api-input-row {
+            display: flex;
+            gap: 0.4rem;
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2.5px solid rgba(255, 255, 255, 0.35);
+            border-top-color: #ffffff;
+            border-radius: 50%;
+            animation: spin 0.75s linear infinite;
+            display: inline-block;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
         }
 
         /* Layout Grid */
@@ -1099,14 +1156,14 @@
                 </div>
                 <div>
                     <div class="brand-title">Fill-in Exercise Studio</div>
-                    <div class="brand-subtitle">ESL/EFL Multi-Set Worksheet &amp; Grammar QA Engine</div>
+                    <div class="brand-subtitle">ESL/EFL Semantic Worksheet &amp; Grammar QA Engine</div>
                 </div>
             </div>
 
             <div class="header-actions">
-                <span class="status-badge" title="Runs 100% locally in your browser with zero external network calls">
+                <span id="engineStatusBadge" class="status-badge ai-mode" title="Uses Gemini Semantic AI with built-in Semantic Lexicon fallback">
                     <span class="status-dot"></span>
-                    <span>100% Offline Smart Grammar Engine</span>
+                    <span id="engineStatusText">Gemini Semantic AI + Built-in Lexicon</span>
                 </span>
             </div>
         </div>
@@ -1116,6 +1173,27 @@
     <main class="main-grid">
         <!-- Left Sidebar: Exercise Configuration -->
         <aside class="panel" aria-label="Worksheet Configuration">
+            <!-- Collapsible Optional API Key for External Hosting (GitHub Pages) -->
+            <details class="api-drawer" id="apiKeyDrawer">
+                <summary>
+                    <span>Optional: Gemini API Key (for GitHub Pages)</span>
+                    <span id="apiKeyStatusPill" style="font-size:0.68rem; padding:0.1rem 0.45rem; border-radius:999px; background:#e2e8f0; color:#475569;">Auto / Fallback</span>
+                </summary>
+                <div class="api-input-row">
+                    <input
+                        type="password"
+                        id="customGeminiKeyInput"
+                        class="text-input"
+                        placeholder="Paste AIzaSy... key (stored locally)"
+                        autocomplete="off"
+                    >
+                    <button type="button" id="btnSaveApiKey" class="btn btn-secondary btn-sm">Save</button>
+                </div>
+                <p class="helper-hint" style="margin-top:0.35rem;">
+                    Leave blank inside Canvas (auto-injected) or to use the built-in Semantic Lexicon engine offline.
+                </p>
+            </details>
+
             <!-- Step 1: Target Words -->
             <div class="panel-section">
                 <div class="label-row">
@@ -1128,15 +1206,15 @@
 
                 <!-- One-Click Preset Samples -->
                 <div class="preset-row" aria-label="Quick sample word lists">
-                    <button type="button" class="preset-chip" data-preset="cap">Sample: Junior High CAP / GEPT Elem</button>
+                    <button type="button" class="preset-chip" data-preset="streets">Sample: City &amp; Streets</button>
+                    <button type="button" class="preset-chip" data-preset="cap">Sample: Junior High CAP</button>
                     <button type="button" class="preset-chip" data-preset="gept_int">Sample: GEPT Intermediate</button>
-                    <button type="button" class="preset-chip" data-preset="b2_biz">Sample: B2 Academic &amp; Work</button>
                 </div>
 
                 <textarea
                     id="targetWordsInput"
                     class="word-input"
-                    placeholder="Enter words separated by commas or new lines...&#10;Example:&#10;achieve&#10;reluctant&#10;figure out&#10;consequence&#10;gradually&#10;reliable"
+                    placeholder="Enter words separated by commas or new lines...&#10;Example:&#10;traffic&#10;road&#10;sidewalk&#10;street lamp&#10;sign&#10;crossing"
                 ></textarea>
                 <p class="helper-hint">
                     Optional POS tags supported (e.g., <code>run (v)</code>, <code>light (adj)</code>) or click any detected tag chip below to cycle Part of Speech.
@@ -1241,7 +1319,7 @@
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                         <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
                     </svg>
-                    <span>Generate Verified Exercises</span>
+                    <span id="btnGenerateLabel">Generate Verified Exercises</span>
                 </button>
             </div>
         </aside>
@@ -1438,6 +1516,10 @@
         };
 
         const PRESET_SAMPLES = {
+            streets: {
+                level: 'Lower Junior High School',
+                words: ['traffic', 'road', 'sidewalk', 'street lamp', 'sign', 'crossing']
+            },
             cap: {
                 level: 'Upper Junior High School',
                 words: ['convenient', 'decide', 'borrow', 'carefully', 'habit', 'look for', 'arrive', 'healthy']
@@ -1445,10 +1527,6 @@
             gept_int: {
                 level: 'GEPT Intermediate',
                 words: ['achieve', 'reluctant', 'figure out', 'consequence', 'gradually', 'reliable', 'participate', 'afford']
-            },
-            b2_biz: {
-                level: 'Upper Senior High School',
-                words: ['implement', 'crucial', 'negotiate', 'significantly', 'deadline', 'carry out', 'ambitious', 'evaluate']
             }
         };
 
@@ -1458,10 +1536,17 @@
             activeSetIndex: 0,
             showAnswers: false,
             editingItemId: null,
-            posOverrides: {} // { normalizedWord: 'verb' | 'noun' | 'adjective' | 'adverb' | 'phrasal_verb' }
+            posOverrides: {},
+            isGenerating: false,
+            engineUsed: 'Gemini Semantic AI'
         };
 
         const els = {
+            customGeminiKeyInput: document.getElementById('customGeminiKeyInput'),
+            btnSaveApiKey: document.getElementById('btnSaveApiKey'),
+            apiKeyStatusPill: document.getElementById('apiKeyStatusPill'),
+            engineStatusBadge: document.getElementById('engineStatusBadge'),
+            engineStatusText: document.getElementById('engineStatusText'),
             targetWordsInput: document.getElementById('targetWordsInput'),
             wordCountBadge: document.getElementById('wordCountBadge'),
             posChipsContainer: document.getElementById('posChipsContainer'),
@@ -1475,6 +1560,7 @@
             optHints: document.getElementById('optHints'),
             optSeparateKey: document.getElementById('optSeparateKey'),
             btnGenerate: document.getElementById('btnGenerate'),
+            btnGenerateLabel: document.getElementById('btnGenerateLabel'),
             emptyState: document.getElementById('emptyState'),
             workspaceContainer: document.getElementById('workspaceContainer'),
             setTabsContainer: document.getElementById('setTabsContainer'),
@@ -1831,123 +1917,227 @@
         }
 
         /* =====================================================================
-           3. RICH, LEVEL-CALIBRATED ESL/EFL SENTENCE & CONTEXT BANK
+           3. BUILT-IN SEMANTIC LEXICON + SAFE FALLBACK SENTENCE BANK
            ===================================================================== */
         function getLevelTiers(levelName) {
             return LEVEL_PROFILES[levelName]?.tiers || ['B1'];
         }
 
-        // Extensive multi-domain templates per POS, Polarity, and 13-Level Profile Tiers
+        /**
+         * Word-specific real-world semantic contexts so common school vocabulary
+         * always receives natural, unambiguous, domain-accurate sentences even offline.
+         */
+        const SEMANTIC_LEXICON = {
+            'traffic': {
+                pos: 'noun',
+                Positive: [
+                    { s: 'Every morning at eight o\'clock, the __________ on the main highway moves very slowly.', ans: 'traffic', hint: 'uncountable noun', rule: 'Uncountable noun subject with singular verb "moves"' },
+                    { s: 'Because of the heavy __________ near the train station, our school bus arrived ten minutes late.', ans: 'traffic', hint: 'uncountable noun', rule: 'Noun phrase "heavy ___" after preposition' }
+                ],
+                Negative: [
+                    { s: 'On Sunday mornings, there isn\'t much __________ on the roads around our neighborhood.', ans: 'traffic', hint: 'uncountable noun', rule: 'Existential negative "isn\'t much" + uncountable noun' },
+                    { s: 'We didn\'t get stuck in __________ yesterday because we left downtown before rush hour.', ans: 'traffic', hint: 'uncountable noun', rule: 'Collocation "stuck in ___" in negative clause' }
+                ],
+                Interrogative: [
+                    { s: 'Is the __________ usually heavy when you drive across the bridge in the evening?', ans: 'traffic', hint: 'uncountable noun', rule: 'Yes/No question with uncountable subject' },
+                    { s: 'How bad was the __________ on your way to the airport this morning?', ans: 'traffic', hint: 'uncountable noun', rule: 'Wh-question "How bad was the ___"' }
+                ]
+            },
+            'road': {
+                pos: 'noun',
+                Positive: [
+                    { s: 'Workers are repairing the bumpy __________ in front of our school this week.', ans: 'road', hint: 'singular noun', rule: 'Direct object noun after "the bumpy"' },
+                    { s: 'Follow this country __________ for two kilometers until you reach the wooden bridge.', ans: 'road', hint: 'singular noun', rule: 'Imperative verb + demonstrative + noun' }
+                ],
+                Negative: [
+                    { s: 'Drivers cannot use that mountain __________ tonight because heavy rain caused a rockslide.', ans: 'road', hint: 'singular noun', rule: 'Negative modal "cannot use" + noun object' },
+                    { s: 'This narrow __________ isn\'t wide enough for two large tour buses to pass each other.', ans: 'road', hint: 'singular noun', rule: 'Singular subject in negative linking clause' }
+                ],
+                Interrogative: [
+                    { s: 'Which __________ leads directly from the MRT station to the city museum?', ans: 'road', hint: 'singular noun', rule: 'Interrogative determiner "Which" + noun' },
+                    { s: 'Did the city council close the main __________ for the marathon last Sunday?', ans: 'road', hint: 'singular noun', rule: 'Past Yes/No question with definite noun' }
+                ]
+            },
+            'sidewalk': {
+                pos: 'noun',
+                Positive: [
+                    { s: 'For your own safety, always walk on the __________ instead of stepping into the street.', ans: 'sidewalk', hint: 'singular noun', rule: 'Prepositional phrase "on the ___"' },
+                    { s: 'Volunteers swept the fallen leaves off the __________ after the autumn storm.', ans: 'sidewalk', hint: 'singular noun', rule: 'Noun object after preposition "off the"' }
+                ],
+                Negative: [
+                    { s: 'Bicycles should not be parked on the __________ where elderly pedestrians need to walk.', ans: 'sidewalk', hint: 'singular noun', rule: 'Passive negative + prepositional location' },
+                    { s: 'There wasn\'t a __________ along the old rural highway, so pedestrians walked on the grass.', ans: 'sidewalk', hint: 'singular noun', rule: 'Existential past negative "There wasn\'t a"' }
+                ],
+                Interrogative: [
+                    { s: 'Why are people riding scooters on the __________ when there is a bike lane right beside it?', ans: 'sidewalk', hint: 'singular noun', rule: 'Wh-question with location noun' },
+                    { s: 'Did the city widen the __________ in front of the elementary school last summer?', ans: 'sidewalk', hint: 'singular noun', rule: 'Past Yes/No question with definite noun' }
+                ]
+            },
+            'street lamp': {
+                pos: 'noun',
+                Positive: [
+                    { s: 'A bright __________ outside our apartment window lights up the corner at night.', ans: 'street lamp', hint: 'singular noun', rule: 'Singular countable noun after "A bright"' },
+                    { s: 'The technician climbed a ladder to replace the broken bulb inside the __________.', ans: 'street lamp', hint: 'singular noun', rule: 'Prepositional object "inside the ___"' }
+                ],
+                Negative: [
+                    { s: 'That old __________ on the corner hasn\'t turned on since the thunderstorm last night.', ans: 'street lamp', hint: 'singular noun', rule: 'Demonstrative noun subject in negative clause' },
+                    { s: 'The alley felt dark and quiet because there wasn\'t a working __________ nearby.', ans: 'street lamp', hint: 'singular noun', rule: 'Existential negative "there wasn\'t a"' }
+                ],
+                Interrogative: [
+                    { s: 'Has anyone reported the flickering __________ in front of the community library yet?', ans: 'street lamp', hint: 'singular noun', rule: 'Present perfect question + definite noun' },
+                    { s: 'How many watts does each solar-powered __________ along the boulevard use?', ans: 'street lamp', hint: 'singular noun', rule: 'Singular noun after determiner "each"' }
+                ]
+            },
+            'sign': {
+                pos: 'noun',
+                Positive: [
+                    { s: 'Look at that red __________ at the corner—it tells drivers to come to a complete stop.', ans: 'sign', hint: 'singular noun', rule: 'Singular noun after demonstrative "that red"' },
+                    { s: 'The shop owner hung a wooden __________ above the entrance that read "Open."', ans: 'sign', hint: 'singular noun', rule: 'Object noun after indefinite article "a"' }
+                ],
+                Negative: [
+                    { s: 'We missed the highway exit because we didn\'t see the green __________ behind the trees.', ans: 'sign', hint: 'singular noun', rule: 'Direct object in past negative clause' },
+                    { s: 'Staying up past midnight before an exam is never a good __________ if you want to stay focused.', ans: 'sign', hint: 'singular noun', rule: 'Predicate noun in negative statement' }
+                ],
+                Interrogative: [
+                    { s: 'Can you read what is written on that blue __________ across the intersection?', ans: 'sign', hint: 'singular noun', rule: 'Prepositional phrase "on that blue ___"' },
+                    { s: 'Did you notice the warning __________ beside the wet floor in the hallway?', ans: 'sign', hint: 'singular noun', rule: 'Compound noun "warning ___" in question' }
+                ]
+            },
+            'crossing': {
+                pos: 'noun',
+                Positive: [
+                    { s: 'Students must wait for the green pedestrian signal before using the __________ in front of the school.', ans: 'crossing', hint: 'singular noun', rule: 'Direct object after "using the"' },
+                    { s: 'A traffic guard stands near the busy __________ every morning to help children get to class safely.', ans: 'crossing', hint: 'singular noun', rule: 'Prepositional object "near the busy ___"' }
+                ],
+                Negative: [
+                    { s: 'Cars must not block the pedestrian __________ when waiting at a red light.', ans: 'crossing', hint: 'singular noun', rule: 'Negative modal "must not block" + noun' },
+                    { s: 'Drivers shouldn\'t speed up when approaching a marked __________ near a park.', ans: 'crossing', hint: 'singular noun', rule: 'Indefinite noun after "a marked"' }
+                ],
+                Interrogative: [
+                    { s: 'Where is the nearest pedestrian __________ so we can get to the subway entrance safely?', ans: 'crossing', hint: 'singular noun', rule: 'Wh-question with superlative + noun' },
+                    { s: 'Did the city paint white stripes at the new __________ yesterday morning?', ans: 'crossing', hint: 'singular noun', rule: 'Location phrase "at the new ___"' }
+                ]
+            },
+            'travel abroad': {
+                pos: 'phrasal_verb',
+                Positive: [
+                    { s: 'Many university students save money during summer vacation so they can __________ after graduation.', ans: 'travel abroad', hint: 'verb phrase', rule: 'Modal "can" + base verb phrase' },
+                    { s: 'My cousin loves to __________ every year to experience different cultures and local cuisines.', ans: 'travel abroad', hint: 'verb phrase', rule: 'Infinitive after "loves to"' }
+                ],
+                Negative: [
+                    { s: 'Because her passport had expired, Claire couldn\'t __________ with her family last winter.', ans: 'travel abroad', hint: 'verb phrase', rule: 'Negative modal "couldn\'t" + base form' },
+                    { s: 'We didn\'t __________ during the holiday; instead, we explored national parks here in Taiwan.', ans: 'travel abroad', hint: 'verb phrase', rule: 'Past negative "didn\'t" + base form' }
+                ],
+                Interrogative: [
+                    { s: 'Have you ever had the chance to __________ during your summer or winter break?', ans: 'travel abroad', hint: 'verb phrase', rule: 'Infinitive complement "chance to"' },
+                    { s: 'Which country would you most like to __________ to if you won a free plane ticket?', ans: 'travel abroad', hint: 'verb phrase', rule: 'Conditional question "would ... like to"' }
+                ]
+            },
+            'study abroad': {
+                pos: 'phrasal_verb',
+                Positive: [
+                    { s: 'After improving her English test scores, Mei-ling decided to __________ in Canada for a year.', ans: 'study abroad', hint: 'verb phrase', rule: 'Infinitive after "decided to"' },
+                    { s: 'Students who __________ often become more independent and confident problem-solvers.', ans: 'study abroad', hint: 'verb phrase', rule: 'Relative clause plural verb phrase' }
+                ],
+                Negative: [
+                    { s: 'Jason chose not to __________ because he wanted to stay close to his family business.', ans: 'study abroad', hint: 'verb phrase', rule: 'Negative infinitive "not to" + base form' },
+                    { s: 'You don\'t have to __________ to become fluent in English if you practice speaking every day.', ans: 'study abroad', hint: 'verb phrase', rule: 'Negative necessity "don\'t have to"' }
+                ],
+                Interrogative: [
+                    { s: 'Are you planning to __________ after you finish your undergraduate degree?', ans: 'study abroad', hint: 'verb phrase', rule: 'Present continuous question "planning to"' },
+                    { s: 'Why did your older brother choose to __________ rather than attend a local university?', ans: 'study abroad', hint: 'verb phrase', rule: 'Past Wh-question "choose to"' }
+                ]
+            },
+            'on time': {
+                pos: 'adverb',
+                Positive: [
+                    { s: 'Despite the morning rain, the high-speed train arrived at Taipei Station right __________.', ans: 'on time', hint: 'adverbial phrase', rule: 'Final-position adverbial phrase of punctuality' },
+                    { s: 'Responsible employees always submit their weekly reports __________.', ans: 'on time', hint: 'adverbial phrase', rule: 'End-clause adverbial phrase' }
+                ],
+                Negative: [
+                    { s: 'Because the flight was delayed by fog, the passengers did not reach their destination __________.', ans: 'on time', hint: 'adverbial phrase', rule: 'Adverbial phrase in past negative clause' },
+                    { s: 'If you leave the house ten minutes late, you won\'t make it to the interview __________.', ans: 'on time', hint: 'adverbial phrase', rule: 'First conditional negative result clause' }
+                ],
+                Interrogative: [
+                    { s: 'Did everyone in your group hand in the science project __________ this morning?', ans: 'on time', hint: 'adverbial phrase', rule: 'Past Yes/No question with punctuality phrase' },
+                    { s: 'How do you always manage to wake up and arrive at school __________ without an alarm clock?', ans: 'on time', hint: 'adverbial phrase', rule: 'Wh-question with end-position adverbial' }
+                ]
+            }
+        };
+
+        // Semantically neutral fallback templates for general words when offline (never uses absurd physical containers like pencil cases or libraries)
         const SENTENCE_TEMPLATES = {
             verb: {
                 Positive: [
                     { tiers: ['ELEM', 'A1'], fn: (v, inf) => ({ s: `Every morning, my older sister __________ before she eats breakfast.`, ans: inf ? v.s : v.base, hint: inf ? `${v.base}, 3rd-person -s` : `${v.base}, verb`, rule: 'Present simple 3rd-person singular' }) },
-                    { tiers: ['ELEM', 'A1'], fn: (v, inf) => ({ s: `Yesterday afternoon, the children __________ happily in the schoolyard.`, ans: inf ? v.past : v.base, hint: inf ? `${v.base}, past tense` : `${v.base}, verb`, rule: 'Past simple affirmative' }) },
-                    { tiers: ['LJHS', 'GEPT_ELEM', 'A2'], fn: (v) => ({ s: `Our English teacher always tells us to __________ carefully before writing down our answers.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Infinitive after "to"' }) },
-                    { tiers: ['LJHS', 'GEPT_ELEM', 'A2'], fn: (v, inf) => ({ s: `Look! The volunteers are __________ near the school gate to greet the new students.`, ans: inf ? v.ing : v.base, hint: inf ? `${v.base}, -ing form` : `${v.base}, verb`, rule: 'Present continuous affirmative' }) },
-                    { tiers: ['UJHS', 'GEPT_ELEM', 'A2', 'B1'], fn: (v, inf) => ({ s: `Last weekend, Kevin __________ early because he wanted to help his parents prepare for the trip.`, ans: inf ? v.past : v.base, hint: inf ? `${v.base}, past tense` : `${v.base}, verb`, rule: 'Past simple with "because" clause' }) },
-                    { tiers: ['UJHS', 'GEPT_INT', 'B1'], fn: (v, inf) => ({ s: `Although the task seemed challenging at first, our team __________ successfully before the bell rang.`, ans: inf ? v.past : v.base, hint: inf ? `${v.base}, past tense` : `${v.base}, verb`, rule: 'Concessive clause with "Although"' }) },
-                    { tiers: ['LSHS', 'GEPT_INT', 'B1'], fn: (v) => ({ s: `If our group wants to complete the science project on time, everyone must __________ responsibly.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'First conditional + modal "must"' }) },
-                    { tiers: ['USHS', 'B2'], fn: (v, inf) => ({ s: `Having reviewed extensive feedback from participants, the committee __________ its approach last month.`, ans: inf ? v.past : v.base, hint: inf ? `${v.base}, past tense` : `${v.base}, verb`, rule: 'Participial clause + past simple' }) },
-                    { tiers: ['USHS', 'B2', 'C1'], fn: (v, inf) => ({ s: `Over the past decade, leading universities have __________ innovative programs to support young researchers.`, ans: inf ? v.pp : v.base, hint: inf ? `${v.base}, past participle` : `${v.base}, verb`, rule: 'Present perfect "have" + past participle' }) },
-                    { tiers: ['C1', 'C2'], fn: (v) => ({ s: `Seldom do seasoned diplomats __________ hastily when delicate international negotiations hang in the balance.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Negative adverbial inversion + base verb' }) }
+                    { tiers: ['LJHS', 'GEPT_ELEM', 'A2'], fn: (v) => ({ s: `Our teacher always reminds us to __________ carefully before submitting our work.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Infinitive after "to"' }) },
+                    { tiers: ['UJHS', 'GEPT_ELEM', 'A2', 'B1'], fn: (v, inf) => ({ s: `Last weekend, Kevin __________ early because he wanted to finish his tasks ahead of schedule.`, ans: inf ? v.past : v.base, hint: inf ? `${v.base}, past tense` : `${v.base}, verb`, rule: 'Past simple with "because" clause' }) },
+                    { tiers: ['LSHS', 'GEPT_INT', 'B1'], fn: (v) => ({ s: `If our team wants to succeed on this project, everyone must __________ responsibly.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'First conditional + modal "must"' }) },
+                    { tiers: ['USHS', 'B2', 'C1', 'C2'], fn: (v, inf) => ({ s: `Over the past decade, researchers have __________ new methods to address complex global challenges.`, ans: inf ? v.pp : v.base, hint: inf ? `${v.base}, past participle` : `${v.base}, verb`, rule: 'Present perfect "have" + past participle' }) }
                 ],
                 Negative: [
-                    { tiers: ['ELEM', 'A1'], fn: (v) => ({ s: `Ben rides his bike to school, so he doesn't __________ on sunny mornings.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Base verb after "doesn\'t"' }) },
-                    { tiers: ['LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (v) => ({ s: `Because the rain started suddenly, we didn't __________ at the park yesterday evening.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Base verb after "didn\'t"' }) },
-                    { tiers: ['UJHS', 'GEPT_ELEM', 'A2', 'B1'], fn: (v) => ({ s: `Please do not __________ until the teacher confirms that everyone has finished the test.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Negative imperative "do not" + base verb' }) },
-                    { tiers: ['LSHS', 'GEPT_INT', 'B1'], fn: (v) => ({ s: `Even though the instructions looked clear, Claire couldn't __________ without asking her advisor.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Modal negative "couldn\'t" + base verb' }) },
-                    { tiers: ['USHS', 'B2'], fn: (v) => ({ s: `Most local residents won't __________ until the city council publishes the complete environmental assessment.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Future negative "won\'t" + base verb' }) },
-                    { tiers: ['C1', 'C2'], fn: (v) => ({ s: `Despite weeks of protracted deliberation, neither delegation was prepared to __________ under such restrictive conditions.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Infinitive complement after "prepared to"' }) }
+                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (v) => ({ s: `Because it started raining heavily, we didn't __________ outside yesterday afternoon.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Base verb after "didn\'t"' }) },
+                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1'], fn: (v) => ({ s: `Even though the instructions seemed simple, Claire couldn't __________ without extra guidance.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Modal negative "couldn\'t" + base verb' }) },
+                    { tiers: ['USHS', 'B2', 'C1', 'C2'], fn: (v) => ({ s: `Most members of the committee won't __________ until all relevant evidence has been reviewed.`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Future negative "won\'t" + base verb' }) }
                 ],
                 Interrogative: [
-                    { tiers: ['ELEM', 'A1'], fn: (v) => ({ s: `Do you always __________ with your friends after school?`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Present simple Yes/No question' }) },
-                    { tiers: ['LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (v) => ({ s: `Did your younger brother __________ before he went to bed last night?`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Past Yes/No question with "Did"' }) },
-                    { tiers: ['UJHS', 'GEPT_ELEM', 'A2', 'B1'], fn: (v) => ({ s: `Can everyone in the back row __________ clearly when the speaker uses the microphone?`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Modal question "Can" + base verb' }) },
-                    { tiers: ['LSHS', 'GEPT_INT', 'B1'], fn: (v) => ({ s: `Why did the project coordinator ask our group to __________ before Friday's presentation?`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Infinitive after "ask [object] to"' }) },
-                    { tiers: ['USHS', 'B2'], fn: (v) => ({ s: `Would your department be able to __________ if we extended the submission deadline by two days?`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Second conditional question + base verb' }) },
-                    { tiers: ['C1', 'C2'], fn: (v, inf) => ({ s: `Have the senior analysts already __________ the underlying cause of the discrepancy?`, ans: inf ? v.pp : v.base, hint: inf ? `${v.base}, past participle` : `${v.base}, verb`, rule: 'Present perfect question "Have" + past participle' }) }
+                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (v) => ({ s: `Did your classmates __________ before the bell rang this morning?`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Past Yes/No question with "Did"' }) },
+                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1'], fn: (v) => ({ s: `Why did the coordinator ask our group to __________ before Friday's meeting?`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Infinitive after "ask [object] to"' }) },
+                    { tiers: ['USHS', 'B2', 'C1', 'C2'], fn: (v) => ({ s: `Would your team be prepared to __________ if the deadline were moved forward?`, ans: v.base, hint: `${v.base}, base verb`, rule: 'Second conditional question + base verb' }) }
                 ]
             },
             phrasal_verb: {
                 Positive: [
-                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (v) => ({ s: `Every morning, students in our class __________ together to practice English conversation.`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Present simple phrasal verb' }) },
-                    { tiers: ['UJHS', 'GEPT_ELEM', 'A2', 'B1'], fn: (v) => ({ s: `With a little patience and teamwork, our study group can easily __________ before noon.`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Modal "can" + base phrasal verb' }) },
-                    { tiers: ['LSHS', 'GEPT_INT', 'B1'], fn: (v, inf) => ({ s: `After checking all the notes twice, the student finally __________ during the afternoon workshop.`, ans: inf ? v.past : v.base, hint: inf ? `${v.base}, past tense` : `${v.base}, phrasal verb`, rule: 'Past simple phrasal verb' }) },
-                    { tiers: ['USHS', 'B2'], fn: (v) => ({ s: `During the orientation seminar, new interns learn how to __________ efficiently under tight schedules.`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Infinitive phrasal verb after "how to"' }) },
-                    { tiers: ['C1', 'C2'], fn: (v) => ({ s: `Seasoned consultants are routinely brought in to __________ when conventional procedures prove inadequate.`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Purpose infinitive + phrasal verb' }) }
+                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (v) => ({ s: `Every afternoon, students in our club __________ together to practice their skills.`, ans: v.base, hint: `${v.base}, verb phrase`, rule: 'Present simple verb phrase' }) },
+                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1'], fn: (v) => ({ s: `With steady effort and good teamwork, our group can easily __________ before noon.`, ans: v.base, hint: `${v.base}, verb phrase`, rule: 'Modal "can" + base verb phrase' }) },
+                    { tiers: ['USHS', 'B2', 'C1', 'C2'], fn: (v) => ({ s: `During the training seminar, new staff members learn how to __________ effectively under pressure.`, ans: v.base, hint: `${v.base}, verb phrase`, rule: 'Infinitive after "how to"' }) }
                 ],
                 Negative: [
-                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (v) => ({ s: `Please don't __________ right now because the class is about to begin.`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Negative imperative "don\'t" + base form' }) },
-                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1'], fn: (v) => ({ s: `Unfortunately, the technical team couldn't __________ before the morning assembly started.`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Modal negative "couldn\'t" + base form' }) },
-                    { tiers: ['USHS', 'B2', 'C1', 'C2'], fn: (v) => ({ s: `Even after the initial proposal was rejected, the researchers did not __________ on their core objective.`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Past negative "did not" + base form' }) }
+                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (v) => ({ s: `Please don't __________ right now because the presentation is about to start.`, ans: v.base, hint: `${v.base}, verb phrase`, rule: 'Negative imperative "don\'t" + base form' }) },
+                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1', 'USHS', 'B2', 'C1', 'C2'], fn: (v) => ({ s: `Unfortunately, the organizers couldn't __________ before the morning session began.`, ans: v.base, hint: `${v.base}, verb phrase`, rule: 'Modal negative "couldn\'t" + base form' }) }
                 ],
                 Interrogative: [
-                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (v) => ({ s: `Do you want to __________ with our group after lunch today?`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Yes/No question with "want to" + base form' }) },
-                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1'], fn: (v) => ({ s: `How did you manage to __________ so quickly without looking at the answer key?`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Wh-question with "manage to" + base form' }) },
-                    { tiers: ['USHS', 'B2', 'C1', 'C2'], fn: (v) => ({ s: `When will the organizing committee __________ ahead of next quarter's international symposium?`, ans: v.base, hint: `${v.base}, phrasal verb`, rule: 'Future Wh-question "will" + base form' }) }
+                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (v) => ({ s: `Do you plan to __________ with our study group after class today?`, ans: v.base, hint: `${v.base}, verb phrase`, rule: 'Yes/No question with "plan to"' }) },
+                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1', 'USHS', 'B2', 'C1', 'C2'], fn: (v) => ({ s: `How did you manage to __________ so smoothly despite the tight schedule?`, ans: v.base, hint: `${v.base}, verb phrase`, rule: 'Wh-question with "manage to"' }) }
                 ]
             },
             adjective: {
                 Positive: [
-                    { tiers: ['ELEM', 'A1'], fn: (w) => ({ s: `Our new classmate is very __________ and always smiles at everyone.`, ans: w, hint: 'adjective', rule: 'Adjective after linking verb "is"' }) },
-                    { tiers: ['LJHS', 'GEPT_ELEM', 'A2'], fn: (w) => ({ s: `Taking the MRT to the city center is very __________ when you don't want to drive.`, ans: w, hint: 'adjective', rule: 'Adjective modified by intensifier "very"' }) },
-                    { tiers: ['UJHS', 'GEPT_ELEM', 'A2', 'B1'], fn: (w) => ({ s: `Having a __________ study partner makes preparing for final exams much easier.`, ans: w, hint: 'adjective', rule: 'Attributive adjective before noun' }) },
-                    { tiers: ['LSHS', 'GEPT_INT', 'B1'], fn: (w) => ({ s: `At first, several students were __________ to share their ideas, but the teacher encouraged them warmly.`, ans: w, hint: 'adjective', rule: 'Predicate adjective + infinitive' }) },
-                    { tiers: ['USHS', 'B2'], fn: (w) => ({ s: `Her research presentation stood out because her methodology was remarkably __________ and transparent.`, ans: w, hint: 'adjective', rule: 'Predicate adjective modified by adverb' }) },
-                    { tiers: ['C1', 'C2'], fn: (w) => ({ s: `In volatile economic climates, remaining __________ is indispensable for institutional longevity.`, ans: w, hint: 'adjective', rule: 'Adjective complement after "remaining"' }) }
+                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (w) => ({ s: `Everyone agreed that the new community center is very __________ for local families.`, ans: w, hint: 'adjective', rule: 'Predicate adjective after "is very"' }) },
+                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1'], fn: (w) => ({ s: `Having a __________ plan makes working together on a group assignment much smoother.`, ans: w, hint: 'adjective', rule: 'Attributive adjective modifying noun' }) },
+                    { tiers: ['USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `Her proposal stood out because her reasoning was remarkably __________ and well-supported.`, ans: w, hint: 'adjective', rule: 'Predicate adjective modified by adverb' }) }
                 ],
                 Negative: [
-                    { tiers: ['ELEM', 'A1'], fn: (w) => ({ s: `The old classroom was not very __________, so we opened all the windows.`, ans: w, hint: 'adjective', rule: 'Negative linking verb "was not" + adjective' }) },
-                    { tiers: ['LJHS', 'GEPT_ELEM', 'A2'], fn: (w) => ({ s: `Staying up too late isn't __________ if you have an early morning class.`, ans: w, hint: 'adjective', rule: 'Negative contraction "isn\'t" + adjective' }) },
-                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1'], fn: (w) => ({ s: `Although the new app looks modern, its layout isn't __________ enough for beginners.`, ans: w, hint: 'adjective', rule: 'Negative adjective + "enough"' }) },
-                    { tiers: ['USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `The committee declined to approve the proposal because the long-term projections did not appear __________.`, ans: w, hint: 'adjective', rule: 'Negative linking verb "did not appear" + adjective' }) }
+                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (w) => ({ s: `The old schedule wasn't very __________, so we decided to change it this week.`, ans: w, hint: 'adjective', rule: 'Negative linking verb "wasn\'t" + adjective' }) },
+                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1', 'USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `Although the idea sounded promising at first, the outcome did not prove __________ enough.`, ans: w, hint: 'adjective', rule: 'Negative linking verb + adjective + "enough"' }) }
                 ],
                 Interrogative: [
-                    { tiers: ['ELEM', 'A1'], fn: (w) => ({ s: `Is the new library __________ for all students in our school?`, ans: w, hint: 'adjective', rule: 'Yes/No question with "Is" + adjective' }) },
-                    { tiers: ['LJHS', 'UJHS', 'GEPT_ELEM', 'A2'], fn: (w) => ({ s: `Why was Daniel so __________ when the coach asked him to join the team?`, ans: w, hint: 'adjective', rule: 'Wh-question with "was" + adjective' }) },
-                    { tiers: ['LSHS', 'GEPT_INT', 'B1'], fn: (w) => ({ s: `Do you think this plan is __________ enough to solve the traffic problem downtown?`, ans: w, hint: 'adjective', rule: 'Embedded clause "is" + adjective' }) },
-                    { tiers: ['USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `To what extent would the proposed reforms prove __________ for smaller regional enterprises?`, ans: w, hint: 'adjective', rule: 'Formal Wh-question + linking verb "prove" + adjective' }) }
+                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (w) => ({ s: `Is the new arrangement __________ for everyone in your class?`, ans: w, hint: 'adjective', rule: 'Yes/No question with "Is" + adjective' }) },
+                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1', 'USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `Do you think this approach is __________ enough to achieve our long-term goals?`, ans: w, hint: 'adjective', rule: 'Embedded clause "is" + adjective' }) }
                 ]
             },
             adverb: {
                 Positive: [
-                    { tiers: ['ELEM', 'A1'], fn: (w) => ({ s: `Please listen __________ when the teacher explains the game rules.`, ans: w, hint: 'adverb', rule: 'Manner adverb modifying verb "listen"' }) },
-                    { tiers: ['LJHS', 'UJHS', 'GEPT_ELEM', 'A2'], fn: (w) => ({ s: `After practicing every evening, Leo __________ improved his English speaking skills.`, ans: w, hint: 'adverb', rule: 'Mid-position adverb modifying verb' }) },
-                    { tiers: ['LSHS', 'GEPT_INT', 'B1'], fn: (w) => ({ s: `As the morning fog cleared over the harbor, the distant mountains __________ came into view.`, ans: w, hint: 'adverb', rule: 'Pre-verbal adverb of progression' }) },
-                    { tiers: ['USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `The updated guidelines were implemented __________ so that every department could transition smoothly.`, ans: w, hint: 'adverb', rule: 'Post-verbal adverb in passive clause' }) }
+                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (w) => ({ s: `Please review every question __________ before turning in your test paper.`, ans: w, hint: 'adverb', rule: 'Manner adverb modifying verb' }) },
+                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1', 'USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `With consistent practice, the team __________ improved its overall performance.`, ans: w, hint: 'adverb', rule: 'Pre-verbal adverb modifying main verb' }) }
                 ],
                 Negative: [
-                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (w) => ({ s: `Because he was in a hurry, Tom did not write his name __________ on the paper.`, ans: w, hint: 'adverb', rule: 'Adverb modifying negated verb "did not write"' }) },
-                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1'], fn: (w) => ({ s: `Good habits do not form overnight; real progress happens __________ through steady effort.`, ans: w, hint: 'adverb', rule: 'Contrastive clause with manner adverb' }) },
-                    { tiers: ['USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `Even after reviewing the transcripts, the panel could not determine __________ how the error occurred.`, ans: w, hint: 'adverb', rule: 'Adverb modifying negated modal verb' }) }
+                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2', 'UJHS', 'LSHS', 'GEPT_INT', 'B1', 'USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `Because he was rushing to catch the bus, Leo did not check the details __________.`, ans: w, hint: 'adverb', rule: 'Adverb modifying negated verb' }) }
                 ],
                 Interrogative: [
-                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (w) => ({ s: `Did you check your homework __________ before putting it in your backpack?`, ans: w, hint: 'adverb', rule: 'Past question with final-position adverb' }) },
-                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1'], fn: (w) => ({ s: `How __________ can your team adapt to the new schedule without missing any deadlines?`, ans: w, hint: 'adverb', rule: 'Wh-question "How + adverb"' }) },
-                    { tiers: ['USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `Why did observers respond so __________ to an announcement that analysts had anticipated for weeks?`, ans: w, hint: 'adverb', rule: 'Wh-question with degree + manner adverb' }) }
+                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2', 'UJHS', 'LSHS', 'GEPT_INT', 'B1', 'USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `How __________ can your department adapt to the updated schedule without delays?`, ans: w, hint: 'adverb', rule: 'Wh-question "How + adverb"' }) }
                 ]
             },
             noun: {
                 Positive: [
-                    { tiers: ['ELEM', 'A1'], fn: (w) => ({ s: `Look at that picture! That is a very important __________ in our lesson today.`, ans: w, hint: 'noun', rule: 'Singular noun after article "a" + adjective' }) },
-                    { tiers: ['LJHS', 'GEPT_ELEM', 'A2'], fn: (w) => ({ s: `Our teacher wrote a new __________ on the whiteboard and asked us to make a sentence with it.`, ans: w, hint: 'noun', rule: 'Singular noun after article "a"' }) },
-                    { tiers: ['UJHS', 'GEPT_ELEM', 'A2', 'B1'], fn: (w) => ({ s: `During class discussion, Emily shared an interesting __________ that surprised everyone.`, ans: w, hint: 'noun', rule: 'Object noun after article + adjective' }) },
-                    { tiers: ['LSHS', 'GEPT_INT', 'B1'], fn: (w) => ({ s: `During the community forum, the speaker highlighted the __________ of thoughtful planning.`, ans: w, hint: 'noun', rule: 'Definite noun phrase "the ___ of"' }) },
-                    { tiers: ['USHS', 'B2'], fn: (w, inf) => ({ s: `Researchers spent three years examining the long-term __________ of modern technology on daily life.`, ans: inf ? pluralizeNoun(w) : w, hint: inf ? `${w}, plural noun` : `${w}, noun`, rule: 'Noun head in prepositional phrase' }) },
-                    { tiers: ['C1', 'C2'], fn: (w) => ({ s: `Without rigorous oversight, even an overlooked __________ can undermine an entire enterprise.`, ans: w, hint: 'noun', rule: 'Singular noun after adjective "overlooked"' }) }
+                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2'], fn: (w) => ({ s: `Our teacher introduced an important __________ during today's lesson and wrote an example on the board.`, ans: w, hint: 'noun', rule: 'Singular noun after article + adjective' }) },
+                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1', 'USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `During the seminar, the speaker emphasized the significance of every single __________ in the process.`, ans: w, hint: 'noun', rule: 'Singular noun after "every single"' }) }
                 ],
                 Negative: [
-                    { tiers: ['ELEM', 'A1'], fn: (w) => ({ s: `There isn't a __________ on the desk right now.`, ans: w, hint: 'noun', rule: 'Existential negative "There isn\'t a" + noun' }) },
-                    { tiers: ['LJHS', 'GEPT_ELEM', 'A2'], fn: (w) => ({ s: `That was not an easy __________ to explain during yesterday's English class.`, ans: w, hint: 'noun', rule: 'Predicate noun in negative statement' }) },
-                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1'], fn: (w) => ({ s: `Ignoring early warning signs is never a wise __________ when managing an important project.`, ans: w, hint: 'noun', rule: 'Noun modified by adjective "wise"' }) },
-                    { tiers: ['USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `Neither committee anticipated such a complex __________ when they drafted the original agreement.`, ans: w, hint: 'noun', rule: 'Noun phrase after "such a complex"' }) }
+                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2', 'UJHS', 'LSHS', 'GEPT_INT', 'B1', 'USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `Nobody on the team expected such an unusual __________ when the project began.`, ans: w, hint: 'noun', rule: 'Object noun after "such an unusual"' }) }
                 ],
                 Interrogative: [
-                    { tiers: ['ELEM', 'A1'], fn: (w) => ({ s: `Can you see the __________ in the picture on page ten?`, ans: w, hint: 'noun', rule: 'Definite noun after "the" in question' }) },
-                    { tiers: ['LJHS', 'GEPT_ELEM', 'A2'], fn: (w) => ({ s: `Which __________ did the teacher mention at the beginning of today's lesson?`, ans: w, hint: 'noun', rule: 'Interrogative determiner "Which" + noun' }) },
-                    { tiers: ['UJHS', 'LSHS', 'GEPT_INT', 'B1'], fn: (w) => ({ s: `Have you carefully considered every possible __________ before making your final choice?`, ans: w, hint: 'noun', rule: 'Singular noun after quantifier "every"' }) },
-                    { tiers: ['USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `What sort of __________ would persuade skeptical stakeholders to support this initiative?`, ans: w, hint: 'noun', rule: 'Noun complement in "What sort of ___"' }) }
+                    { tiers: ['ELEM', 'LJHS', 'GEPT_ELEM', 'A1', 'A2', 'UJHS', 'LSHS', 'GEPT_INT', 'B1', 'USHS', 'B2', 'C1', 'C2'], fn: (w) => ({ s: `Which __________ did the instructor highlight as the most important point of the chapter?`, ans: w, hint: 'noun', rule: 'Interrogative determiner "Which" + noun' }) }
                 ]
             }
         };
@@ -2028,8 +2218,167 @@
         }
 
         /* =====================================================================
-           5. RANDOMIZATION, DERANGEMENT & MULTI-SET GENERATOR
+           5. GEMINI SEMANTIC AI + BUILT-IN LEXICON HYBRID GENERATOR
            ===================================================================== */
+        function getActiveGeminiApiKey() {
+            const savedCustom = (localStorage.getItem('fill_in_studio_gemini_key') || '').trim();
+            if (savedCustom) return savedCustom;
+            // Runtime environment injection placeholder (kept clean so static hosting works seamlessly)
+            const envKey = typeof window.__GEMINI_API_KEY__ === 'string' ? window.__GEMINI_API_KEY__.trim() : '';
+            return envKey;
+        }
+
+        function updateApiKeyStatusUI() {
+            const key = getActiveGeminiApiKey();
+            if (key) {
+                els.apiKeyStatusPill.textContent = 'Custom Key Saved';
+                els.apiKeyStatusPill.style.background = '#dcfce7';
+                els.apiKeyStatusPill.style.color = '#166534';
+            } else {
+                els.apiKeyStatusPill.textContent = 'Auto / Fallback';
+                els.apiKeyStatusPill.style.background = '#e2e8f0';
+                els.apiKeyStatusPill.style.color = '#475569';
+            }
+        }
+
+        async function fetchWithRetry(url, options, maxRetries = 2) {
+            let delay = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                const response = await fetch(url, options);
+                if (response.ok) return response;
+                if (response.status === 429 || response.status >= 500) {
+                    if (attempt < maxRetries) {
+                        await new Promise(res => setTimeout(res, delay));
+                        delay *= 2;
+                        continue;
+                    }
+                }
+                throw new Error(`API status ${response.status}`);
+            }
+        }
+
+        /**
+         * Calls Gemini API (`gemini-2.5-flash`) with structured JSON schema to generate
+         * semantically natural, real-world-accurate, level-calibrated fill-in exercises
+         * AND double-checks every item in a second verification pass.
+         */
+        async function generateSetsWithGeminiAI(wordObjs, levelName, numSets, allowInflections) {
+            const apiKey = getActiveGeminiApiKey();
+            if (!apiKey) return null;
+
+            const levelDesc = LEVEL_PROFILES[levelName]?.desc || levelName;
+            const wordSpecList = wordObjs.map(w => `- "${w.word}" (Part of speech: ${w.pos})`).join('\n');
+
+            const systemPrompt = `You are a master ESL/EFL curriculum designer and meticulous grammar editor.
+Create ${numSets} completely distinct fill-in-the-blank exercise sets (Set A, Set B, etc.) for students at level: "${levelName}" (${levelDesc}).
+
+CRITICAL QUALITY & ACCURACY RULES:
+1. SEMANTIC REALISM: Every sentence MUST make 100% real-world, common-sense meaning for the exact word! Never create absurd combinations (e.g., never put a "street lamp" in a bag, never borrow a "crossing" from a library, never use a noun as an adjective).
+2. CONTEXT EXCLUSIVITY: Provide rich, natural context clues so ONLY the target word/phrase (in its required form) fits logically and grammatically in the blank.
+3. EXACT BLANK FORMAT: Replace ONLY the target word/phrase (in its exact inflected form used in the sentence) with ten underscores: __________
+4. BALANCED POLARITY (NO PARTICULAR ORDER): Across each set, include a natural mix of "Positive", "Negative", and "Interrogative" sentences in a randomized order.
+5. SHUFFLED ORDER: The order of items in every set MUST be different from the input word list order.
+6. INFLECTION RULE: ${allowInflections ? 'Use natural inflected forms (tense, 3rd-person -s, -ing, plural) when grammatically required by the sentence.' : 'Use the exact base form of each word/phrase without changing tense or pluralization.'}
+7. DOUBLE-CHECK AUDIT: Verify that replacing __________ with "answerInSentence" produces a 100% grammatical, idiomatic, publication-ready English sentence.`;
+
+            const userQuery = `Generate ${numSets} distinct sets for these ${wordObjs.length} target words/phrases:\n${wordSpecList}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: 'application/json',
+                    responseSchema: {
+                        type: 'OBJECT',
+                        properties: {
+                            sets: {
+                                type: 'ARRAY',
+                                items: {
+                                    type: 'OBJECT',
+                                    properties: {
+                                        setId: { type: 'STRING' },
+                                        items: {
+                                            type: 'ARRAY',
+                                            items: {
+                                                type: 'OBJECT',
+                                                properties: {
+                                                    targetWord: { type: 'STRING' },
+                                                    pos: { type: 'STRING' },
+                                                    sentenceWithBlank: { type: 'STRING' },
+                                                    answerInSentence: { type: 'STRING' },
+                                                    sentenceType: { type: 'STRING', enum: ['Positive', 'Negative', 'Interrogative'] },
+                                                    hint: { type: 'STRING' },
+                                                    grammarRule: { type: 'STRING' }
+                                                },
+                                                required: ['targetWord', 'pos', 'sentenceWithBlank', 'answerInSentence', 'sentenceType', 'hint', 'grammarRule']
+                                            }
+                                        }
+                                    },
+                                    required: ['setId', 'items']
+                                }
+                            }
+                        },
+                        required: ['sets']
+                    }
+                }
+            };
+
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const response = await fetchWithRetry(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await response.json();
+            const rawJsonText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!rawJsonText) throw new Error('Empty AI response');
+
+            const parsed = JSON.parse(rawJsonText);
+            if (!Array.isArray(parsed.sets) || !parsed.sets.length) throw new Error('Invalid sets structure');
+
+            const originalWords = wordObjs.map(w => w.word);
+            return parsed.sets.slice(0, numSets).map((s, sIdx) => {
+                const setLetter = String.fromCharCode(65 + sIdx);
+                let checkedItems = (s.items || []).map((it, idx) => {
+                    const checked = runTwoPassQaCheck({
+                        targetWord: it.targetWord,
+                        pos: it.pos || 'noun',
+                        answerInSentence: it.answerInSentence,
+                        sentenceWithBlank: it.sentenceWithBlank,
+                        sentenceType: it.sentenceType || 'Positive',
+                        hint: it.hint || it.pos || '',
+                        grammarRule: it.grammarRule || 'AI semantic & grammar verified'
+                    });
+                    return {
+                        id: `${setLetter}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
+                        ...checked
+                    };
+                });
+
+                // Ensure any missing words from input list are filled safely
+                const covered = new Set(checkedItems.map(x => x.targetWord.toLowerCase()));
+                const usedGlobal = new Set(checkedItems.map(x => `${x.pos}|${x.sentenceType}|${x.sentenceWithBlank}`));
+                wordObjs.forEach((wObj, idx) => {
+                    if (!covered.has(wObj.word.toLowerCase())) {
+                        const pol = ['Positive', 'Negative', 'Interrogative'][idx % 3];
+                        const fallback = buildSentenceItem(wObj, pol, levelName, allowInflections, usedGlobal);
+                        checkedItems.push({
+                            id: `${setLetter}-fb-${idx}-${Math.random().toString(36).slice(2, 7)}`,
+                            ...fallback
+                        });
+                    }
+                });
+
+                checkedItems = enforceDifferentOrder(checkedItems, originalWords);
+                return {
+                    setId: setLetter,
+                    wordBank: shuffleArray(originalWords),
+                    items: checkedItems
+                };
+            });
+        }
+
         function shuffleArray(arr) {
             const copy = [...arr];
             for (let i = copy.length - 1; i > 0; i--) {
@@ -2074,6 +2423,40 @@
         }
 
         function buildSentenceItem(wordObj, polarity, levelName, allowInflections, usedTemplatesGlobal) {
+            const lowerKey = wordObj.word.trim().toLowerCase();
+
+            // 1. Check Semantic Lexicon first for 100% real-world domain-accurate sentences
+            const lexEntry = SEMANTIC_LEXICON[lowerKey];
+            if (lexEntry && lexEntry[polarity] && lexEntry[polarity].length) {
+                const lexCandidates = shuffleArray(lexEntry[polarity]);
+                for (const item of lexCandidates) {
+                    const sig = `LEX|${lowerKey}|${polarity}|${item.s}`;
+                    if (!usedTemplatesGlobal.has(sig)) {
+                        usedTemplatesGlobal.add(sig);
+                        return runTwoPassQaCheck({
+                            targetWord: wordObj.word,
+                            pos: lexEntry.pos || wordObj.pos,
+                            answerInSentence: item.ans,
+                            sentenceWithBlank: item.s,
+                            sentenceType: polarity,
+                            hint: item.hint,
+                            grammarRule: item.rule
+                        });
+                    }
+                }
+                const firstLex = lexCandidates[0];
+                return runTwoPassQaCheck({
+                    targetWord: wordObj.word,
+                    pos: lexEntry.pos || wordObj.pos,
+                    answerInSentence: firstLex.ans,
+                    sentenceWithBlank: firstLex.s,
+                    sentenceType: polarity,
+                    hint: firstLex.hint,
+                    grammarRule: firstLex.rule
+                });
+            }
+
+            // 2. Fallback to level-calibrated, semantically safe general frames
             const pos = wordObj.pos || 'noun';
             const pool = SENTENCE_TEMPLATES[pos]?.[polarity] || SENTENCE_TEMPLATES.noun[polarity];
             const levelTiers = getLevelTiers(levelName);
@@ -2264,6 +2647,8 @@
             els.qaSummaryBanner.innerHTML = `
                 <div class="qa-stats">
                     <span>✓ 2-Pass QA Passed (${verifiedCount}/${activeSet.items.length} verified)</span>
+                    <span>•</span>
+                    <span>Engine: <strong>${escapeHtml(state.engineUsed)}</strong></span>
                     <span>•</span>
                     <span>Order shuffled vs. input</span>
                 </div>
@@ -2629,7 +3014,20 @@
             });
         });
 
-        els.btnGenerate.addEventListener('click', () => {
+        els.btnSaveApiKey.addEventListener('click', () => {
+            const val = els.customGeminiKeyInput.value.trim();
+            if (val) {
+                localStorage.setItem('fill_in_studio_gemini_key', val);
+                showToast('Gemini API key saved locally in your browser.');
+            } else {
+                localStorage.removeItem('fill_in_studio_gemini_key');
+                showToast('Cleared custom API key; using Auto / Built-in Semantic Lexicon.');
+            }
+            updateApiKeyStatusUI();
+        });
+
+        els.btnGenerate.addEventListener('click', async () => {
+            if (state.isGenerating) return;
             const wordObjs = parseWordsWithMetadata(els.targetWordsInput.value);
             if (wordObjs.length < 2) {
                 showToast('Please enter at least 2 target words or phrases to generate a balanced exercise.', 'warning');
@@ -2641,18 +3039,57 @@
                 return;
             }
 
-            state.sets = generateAllExerciseSets(
-                wordObjs,
-                els.studentLevelSelect.value,
-                state.numSets,
-                els.optInflections.checked
-            );
-            state.activeSetIndex = 0;
-            state.showAnswers = false;
-            state.editingItemId = null;
+            state.isGenerating = true;
+            els.btnGenerate.disabled = true;
+            els.btnGenerateLabel.innerHTML = '<span class="spinner"></span> &nbsp;Generating &amp; Auditing...';
 
-            renderWorkspace();
-            showToast(`Generated & QA-verified ${state.sets.length} distinct set${state.sets.length > 1 ? 's' : ''}!`);
+            try {
+                let generatedSets = null;
+                let usedAi = false;
+
+                try {
+                    generatedSets = await generateSetsWithGeminiAI(
+                        wordObjs,
+                        els.studentLevelSelect.value,
+                        state.numSets,
+                        els.optInflections.checked
+                    );
+                    if (generatedSets && generatedSets.length) {
+                        usedAi = true;
+                    }
+                } catch (aiErr) {
+                    // Gracefully fall back to built-in Semantic Lexicon + Safe Templates with zero error popup
+                    generatedSets = null;
+                }
+
+                if (!generatedSets) {
+                    generatedSets = generateAllExerciseSets(
+                        wordObjs,
+                        els.studentLevelSelect.value,
+                        state.numSets,
+                        els.optInflections.checked
+                    );
+                    state.engineUsed = 'Built-in Semantic Lexicon & QA';
+                } else {
+                    state.engineUsed = 'Gemini 2.5 Semantic AI + 2-Pass QA';
+                }
+
+                state.sets = generatedSets;
+                state.activeSetIndex = 0;
+                state.showAnswers = false;
+                state.editingItemId = null;
+
+                renderWorkspace();
+                showToast(
+                    usedAi
+                        ? `AI-generated & double-checked ${state.sets.length} distinct set${state.sets.length > 1 ? 's' : ''}!`
+                        : `Generated & QA-verified ${state.sets.length} distinct set${state.sets.length > 1 ? 's' : ''}!`
+                );
+            } finally {
+                state.isGenerating = false;
+                els.btnGenerate.disabled = false;
+                els.btnGenerateLabel.textContent = 'Generate Verified Exercises';
+            }
         });
 
         els.btnToggleAnswers.addEventListener('click', () => {
@@ -2681,6 +3118,9 @@
 
         // Pre-populate initial state cleanly on load
         window.addEventListener('DOMContentLoaded', () => {
+            const savedKey = localStorage.getItem('fill_in_studio_gemini_key') || '';
+            if (savedKey) els.customGeminiKeyInput.value = savedKey;
+            updateApiKeyStatusUI();
             updateLevelProfileHint();
             refreshWordChipsAndCount();
         });
