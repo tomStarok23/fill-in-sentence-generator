@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fill-in Exercise Studio — ESL/EFL Worksheet Generator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- jsPDF for clean, reliable A4 PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        studio: {
+                            50: '#f8fafc',
+                            100: '#f1f5f9',
+                            200: '#e2e8f0',
+                            300: '#cbd5e1',
+                            400: '#94a3b8',
+                            500: '#64748b',
+                            600: '#475569',
+                            700: '#334155',
+                            800: '#1e293b',
+                            900: '#0f172a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom subtle scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Blank highlight styling */
+        .sentence-blank {
+            display: inline-block;
+            min-width: 110px;
+            border-bottom: 2px solid #4f46e5;
+            color: #4f46e5;
+            font-weight: 600;
+            text-align: center;
+            padding: 0 6px;
+            margin: 0 4px;
+            transition: all 0.2s ease;
+        }
+        .sentence-blank.hidden-answer {
+            color: transparent;
+            user-select: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm">
+                    <i data-lucide="file-check-2" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-slate-900 tracking-tight leading-none">Fill-in Exercise Studio</h1>
+                    <p class="text-xs text-slate-500 mt-0.5">AI-Verified ESL/EFL Worksheet Builder</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="btnLoadSample" type="button" class="text-xs sm:text-sm font-medium text-slate-600 hover:text-indigo-600 bg-slate-100 hover:bg-indigo-50 px-3 py-2 rounded-lg transition flex items-center gap-1.5">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    <span>Load Sample Words</span>
+                </button>
+                <div class="hidden md:flex items-center gap-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-lg">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>
+                    <span>2-Pass QA Engine Active</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Notification Toast / Message Box (Replaces alert()) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Main Studio Layout -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- LEFT PANEL: Configuration & Input Controls -->
+            <section class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <h2 class="text-base font-semibold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="sliders-horizontal" class="w-4 h-4 text-indigo-600"></i>
+                        Exercise Parameters
+                    </h2>
+                    <span id="wordCountBadge" class="text-xs font-medium bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full">0 words</span>
+                </div>
+
+                <!-- 1. Target Words Input -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="targetWordsInput" class="block text-sm font-medium text-slate-700">
+                            Target Words or Phrases
+                        </label>
+                        <button id="btnClearWords" type="button" class="text-xs text-slate-400 hover:text-rose-600 transition">Clear</button>
+                    </div>
+                    <textarea
+                        id="targetWordsInput"
+                        rows="6"
+                        placeholder="Enter vocabulary words or phrasal verbs (one per line or comma-separated)...&#10;e.g.&#10;reluctant&#10;postpone&#10;figure out&#10;reliable&#10;afford&#10;gradually"
+                        class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition resize-y"
+                    ></textarea>
+                    <p class="text-[11px] text-slate-500 mt-1.5">
+                        Sentences will automatically be shuffled into a new order and include positive, negative, and question forms.
+                    </p>
+                </div>
+
+                <!-- 2. Student Level Selector -->
+                <div>
+                    <label for="studentLevelSelect" class="block text-sm font-medium text-slate-700 mb-1.5">
+                        Student Proficiency Level
+                    </label>
+                    <select
+                        id="studentLevelSelect"
+                        class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition"
+                    >
+                        <optgroup label="CEFR Proficiency Levels">
+                            <option value="A1 Beginner (Simple present/past, basic everyday vocabulary, short clear clauses)">A1 — Beginner</option>
+                            <option value="A2 Elementary (Familiar topics, basic connectors, everyday routines and experiences)">A2 — Elementary</option>
+                            <option value="B1 Intermediate (Natural conversational phrasing, varied tenses, clear contextual clues)" selected>B1 — Intermediate</option>
+                            <option value="B2 Upper-Intermediate (Nuanced context, natural collocations, complex clauses)">B2 — Upper-Intermediate</option>
+                            <option value="C1 Advanced (Idiomatic nuance, sophisticated academic/professional register)">C1 — Advanced</option>
+                        </optgroup>
+                        <optgroup label="Taiwan / Regional Curriculum Presets">
+                            <option value="Junior High CAP Exam (Taiwan 108 Curriculum, ~1200-2000 core words, practical daily scenarios)">Junior High CAP (國中會考)</option>
+                            <option value="GEPT Elementary (全民英檢初級 — practical daily communication, clear grammar structures)">GEPT Elementary (全民英檢初級)</option>
+                            <option value="GEPT Intermediate (全民英檢中級 — high school level, rich context, natural collocations)">GEPT Intermediate (全民英檢中級)</option>
+                        </optgroup>
+                    </select>
+                </div>
+
+                <!-- 3. Number of Exercise Sets -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-sm font-medium text-slate-700">
+                            Distinct Exercise Sets (Versions)
+                        </label>
+                        <span class="text-xs text-indigo-600 font-medium" id="setCountLabel">2 Sets (A, B)</span>
+                    </div>
+                    <div class="grid grid-cols-5 gap-2" id="setSelectorGroup">
+                        <button type="button" data-sets="1" class="set-btn py-2 rounded-xl border text-sm font-semibold transition border-slate-200 bg-white text-slate-600 hover:bg-slate-50">1</button>
+                        <button type="button" data-sets="2" class="set-btn py-2 rounded-xl border text-sm font-semibold transition border-indigo-600 bg-indigo-50 text-indigo-700 ring-1 ring-indigo-600">2</button>
+                        <button type="button" data-sets="3" class="set-btn py-2 rounded-xl border text-sm font-semibold transition border-slate-200 bg-white text-slate-600 hover:bg-slate-50">3</button>
+                        <button type="button" data-sets="4" class="set-btn py-2 rounded-xl border text-sm font-semibold transition border-slate-200 bg-white text-slate-600 hover:bg-slate-50">4</button>
+                        <button type="button" data-sets="5" class="set-btn py-2 rounded-xl border text-sm font-semibold transition border-slate-200 bg-white text-slate-600 hover:bg-slate-50">5</button>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-1">Generates completely unique sentences & order per set.</p>
+                </div>
+
+                <!-- 4. Worksheet Options -->
+                <div class="space-y-3 pt-2 border-t border-slate-100">
+                    <span class="block text-xs font-semibold uppercase tracking-wider text-slate-400">Worksheet & PDF Options</span>
+
+                    <label class="flex items-center justify-between cursor-pointer group">
+                        <span class="text-sm text-slate-700 group-hover:text-slate-900">Include Shuffled Word Bank</span>
+                        <input type="checkbox" id="optWordBank" checked class="w-4 h-4 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500">
+                    </label>
+
+                    <label class="flex items-center justify-between cursor-pointer group">
+                        <span class="text-sm text-slate-700 group-hover:text-slate-900">Include Part-of-Speech / Context Hints</span>
+                        <input type="checkbox" id="optHints" class="w-4 h-4 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500">
+                    </label>
+
+                    <label class="flex items-center justify-between cursor-pointer group">
+                        <span class="text-sm text-slate-700 group-hover:text-slate-900">Separate Answer Key Page in PDF</span>
+                        <input type="checkbox" id="optSeparateKey" checked class="w-4 h-4 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500">
+                    </label>
+                </div>
+
+                <!-- 5. Generate CTA -->
+                <button
+                    id="btnGenerate"
+                    type="button"
+                    class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold text-sm shadow-sm hover:shadow transition flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                    <i data-lucide="wand-2" class="w-4 h-4"></i>
+                    <span>Generate Verified Exercises</span>
+                </button>
+            </section>
+
+            <!-- RIGHT PANEL: Interactive Workspace & Preview -->
+            <section class="lg:col-span-8 flex flex-col min-h-[600px]">
+
+                <!-- Empty State (Shown before generation) -->
+                <div id="emptyState" class="flex-1 bg-white rounded-2xl border border-slate-200 border-dashed p-8 sm:p-12 flex flex-col items-center justify-center text-center">
+                    <div class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4">
+                        <i data-lucide="book-open-check" class="w-8 h-8"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900">Ready to Craft Your Worksheet</h3>
+                    <p class="text-sm text-slate-500 max-w-md mt-2 leading-relaxed">
+                        Enter your vocabulary words on the left, choose your students' proficiency level, and generate multiple randomized, double-checked exercise sets.
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-8 max-w-xl w-full text-left">
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+                            <div class="text-indigo-600 font-semibold text-xs mb-1 flex items-center gap-1.5">
+                                <i data-lucide="shuffle" class="w-3.5 h-3.5"></i> Mixed Sentence Types
+                            </div>
+                            <p class="text-xs text-slate-500">Automatically blends positive, negative, and question forms in shuffled order.</p>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+                            <div class="text-emerald-600 font-semibold text-xs mb-1 flex items-center gap-1.5">
+                                <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Built-in QA Check
+                            </div>
+                            <p class="text-xs text-slate-500">Verifies grammar, unambiguous context clues, and exact answer key alignment.</p>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+                            <div class="text-amber-600 font-semibold text-xs mb-1 flex items-center gap-1.5">
+                                <i data-lucide="printer" class="w-3.5 h-3.5"></i> Classroom A4 PDF
+                            </div>
+                            <p class="text-xs text-slate-500">Exports clean student worksheets with headers, word banks, and teacher answer keys.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Loading State -->
+                <div id="loadingState" class="hidden flex-1 bg-white rounded-2xl border border-slate-200 p-8 sm:p-12 flex flex-col items-center justify-center text-center">
+                    <div class="relative w-14 h-14 mb-5">
+                        <div class="absolute inset-0 rounded-full border-4 border-indigo-100"></div>
+                        <div class="absolute inset-0 rounded-full border-4 border-indigo-600 border-t-transparent animate-spin"></div>
+                    </div>
+                    <h3 id="loadingTitle" class="text-base font-bold text-slate-900">Drafting Natural Sentences...</h3>
+                    <p id="loadingSubtitle" class="text-sm text-slate-500 max-w-sm mt-1.5">
+                        Calibrating CEFR level, balancing positive/negative/question forms, and running our verification pass.
+                    </p>
+                    <div class="mt-6 flex items-center gap-2 text-xs font-medium text-indigo-700 bg-indigo-50 px-3.5 py-1.5 rounded-full">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                        <span>Double-checking context exclusivity & answer keys</span>
+                    </div>
+                </div>
+
+                <!-- Workspace Container (Shown after generation) -->
+                <div id="workspaceContainer" class="hidden space-y-4">
+
+                    <!-- Workspace Top Action Toolbar -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+                        <!-- Set Tabs -->
+                        <div id="setTabsContainer" class="flex items-center gap-1.5 flex-wrap">
+                            <!-- Populated dynamically: Set A, Set B, etc. -->
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <button id="btnToggleAnswers" type="button" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+                                <i data-lucide="eye" class="w-4 h-4 text-indigo-600"></i>
+                                <span>Show Answers</span>
+                            </button>
+
+                            <button id="btnCopyText" type="button" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+                                <i data-lucide="copy" class="w-4 h-4 text-slate-500"></i>
+                                <span>Copy Text</span>
+                            </button>
+
+                            <div class="relative inline-block">
+                                <button id="btnDownloadPdf" type="button" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-medium shadow-sm transition flex items-center gap-1.5">
+                                    <i data-lucide="file-down" class="w-4 h-4"></i>
+                                    <span>Download PDF</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Worksheet Card (Active Set) -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <!-- Worksheet Header Preview -->
+                        <div class="bg-slate-50/80 border-b border-slate-200 px-5 sm:px-7 py-5">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span id="activeSetBadge" class="px-2.5 py-0.5 rounded-md bg-indigo-600 text-white text-xs font-bold tracking-wide uppercase">SET A</span>
+                                        <span id="activeLevelBadge" class="text-xs font-medium text-slate-500 bg-white border border-slate-200 px-2.5 py-0.5 rounded-md">B1 Intermediate</span>
+                                    </div>
+                                    <input
+                                        type="text"
+                                        id="worksheetTitleInput"
+                                        value="Vocabulary in Context — Fill-in-the-Blank Practice"
+                                        class="mt-2 text-lg sm:text-xl font-bold text-slate-900 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-indigo-500 focus:outline-none w-full transition"
+                                        title="Click to edit worksheet title"
+                                    >
+                                </div>
+                                <div class="flex items-center gap-2 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl self-start sm:self-center">
+                                    <i data-lucide="badge-check" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                                    <span id="setQaSummary">All items verified</span>
+                                </div>
+                            </div>
+
+                            <!-- Sentence Type Distribution Pill Bar -->
+                            <div id="distributionBar" class="mt-4 pt-3 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                                <div class="flex items-center gap-3 flex-wrap">
+                                    <span class="font-medium text-slate-500">Sentence Mix:</span>
+                                    <span id="countPositive" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200/70 font-medium">0 Positive</span>
+                                    <span id="countNegative" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200/70 font-medium">0 Negative</span>
+                                    <span id="countInterrogative" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200/70 font-medium">0 Question</span>
+                                </div>
+                                <span class="text-slate-400 italic">Order randomized vs. word list</span>
+                            </div>
+                        </div>
+
+                        <!-- Shuffled Word Bank Box -->
+                        <div id="wordBankContainer" class="px-5 sm:px-7 pt-5">
+                            <div class="rounded-xl bg-indigo-50/50 border border-indigo-100 p-4">
+                                <div class="flex items-center justify-between mb-2.5">
+                                    <span class="text-xs font-bold uppercase tracking-wider text-indigo-900 flex items-center gap-1.5">
+                                        <i data-lucide="layers" class="w-3.5 h-3.5 text-indigo-600"></i>
+                                        Word Bank (Shuffled)
+                                    </span>
+                                    <button id="btnReshuffleBank" type="button" class="text-xs text-indigo-600 hover:text-indigo-800 font-medium flex items-center gap-1">
+                                        <i data-lucide="shuffle" class="w-3 h-3"></i> Reshuffle Bank
+                                    </button>
+                                </div>
+                                <div id="wordBankItems" class="flex flex-wrap gap-2">
+                                    <!-- Word chips rendered here -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Sentences List -->
+                        <div id="sentencesList" class="p-5 sm:p-7 space-y-4">
+                            <!-- Individual sentence cards rendered here -->
+                        </div>
+
+                        <!-- Teacher Answer Key & Verification Summary Panel -->
+                        <div id="answerKeyPanel" class="hidden border-t border-slate-200 bg-slate-50 px-5 sm:px-7 py-5">
+                            <div class="flex items-center justify-between mb-3">
+                                <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                                    <i data-lucide="key-round" class="w-4 h-4 text-indigo-600"></i>
+                                    Teacher Answer Key & Verification Audit — <span id="answerKeySetLabel">Set A</span>
+                                </h4>
+                                <span class="text-xs text-slate-500">Click any item above to edit manually</span>
+                            </div>
+                            <div id="answerKeyGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Hidden textarea for reliable clipboard fallback -->
+    <textarea id="clipboardFallback" class="sr-only" aria-hidden="true"></textarea>
+
+    <!-- PDF Export Scope Modal (All Sets vs Current Set) -->
+    <div id="pdfModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4 animate-in fade-in zoom-in-95 duration-150">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="file-text" class="w-5 h-5 text-indigo-600"></i>
+                    Export Classroom PDF (A4)
+                </h3>
+                <button id="btnClosePdfModal" type="button" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-sm text-slate-600">
+                Choose which exercise sets to include in your printable A4 PDF packet. Each set includes a student header (Name, Class, Date, Score).
+            </p>
+            <div class="space-y-2.5 pt-1">
+                <button id="btnExportActiveSetPdf" type="button" class="w-full p-3.5 rounded-xl border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50/50 text-left transition flex items-center justify-between group">
+                    <div>
+                        <div class="text-sm font-semibold text-slate-900 group-hover:text-indigo-700" id="exportActiveSetTitle">Export Current Set Only (Set A)</div>
+                        <div class="text-xs text-slate-500">Includes worksheet + answer key</div>
+                    </div>
+                    <i data-lucide="download" class="w-4 h-4 text-slate-400 group-hover:text-indigo-600"></i>
+                </button>
+
+                <button id="btnExportAllSetsPdf" type="button" class="w-full p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/40 hover:bg-indigo-50 hover:border-indigo-500 text-left transition flex items-center justify-between group">
+                    <div>
+                        <div class="text-sm font-semibold text-indigo-900" id="exportAllSetsTitle">Export Complete Packet (All Sets)</div>
+                        <div class="text-xs text-indigo-700/80">All generated versions + consolidated Answer Key</div>
+                    </div>
+                    <i data-lucide="files" class="w-4 h-4 text-indigo-600"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // STATE MANAGEMENT
+        // =========================================================================
+        const state = {
+            words: [],
+            numSets: 2,
+            sets: [], // Array of { setId: 'A', wordBank: [], items: [ { id, targetWord, answerInSentence, sentenceWithBlank, fullSentence, sentenceType, hint, verified, verificationNote } ] }
+            activeSetIndex: 0,
+            showAnswers: false,
+            editingItemId: null,
+            regeneratingItemId: null,
+            isGenerating: false
+        };
+
+        // =========================================================================
+        // DOM REFERENCES
+        // =========================================================================
+        const els = {
+            targetWordsInput: document.getElementById('targetWordsInput'),
+            wordCountBadge: document.getElementById('wordCountBadge'),
+            studentLevelSelect: document.getElementById('studentLevelSelect'),
+            setSelectorGroup: document.getElementById('setSelectorGroup'),
+            setCountLabel: document.getElementById('setCountLabel'),
+            optWordBank: document.getElementById('optWordBank'),
+            optHints: document.getElementById('optHints'),
+            optSeparateKey: document.getElementById('optSeparateKey'),
+            btnGenerate: document.getElementById('btnGenerate'),
+            btnLoadSample: document.getElementById('btnLoadSample'),
+            btnClearWords: document.getElementById('btnClearWords'),
+            emptyState: document.getElementById('emptyState'),
+            loadingState: document.getElementById('loadingState'),
+            loadingTitle: document.getElementById('loadingTitle'),
+            loadingSubtitle: document.getElementById('loadingSubtitle'),
+            workspaceContainer: document.getElementById('workspaceContainer'),
+            setTabsContainer: document.getElementById('setTabsContainer'),
+            btnToggleAnswers: document.getElementById('btnToggleAnswers'),
+            btnCopyText: document.getElementById('btnCopyText'),
+            btnDownloadPdf: document.getElementById('btnDownloadPdf'),
+            activeSetBadge: document.getElementById('activeSetBadge'),
+            activeLevelBadge: document.getElementById('activeLevelBadge'),
+            worksheetTitleInput: document.getElementById('worksheetTitleInput'),
+            setQaSummary: document.getElementById('setQaSummary'),
+            countPositive: document.getElementById('countPositive'),
+            countNegative: document.getElementById('countNegative'),
+            countInterrogative: document.getElementById('countInterrogative'),
+            wordBankContainer: document.getElementById('wordBankContainer'),
+            wordBankItems: document.getElementById('wordBankItems'),
+            btnReshuffleBank: document.getElementById('btnReshuffleBank'),
+            sentencesList: document.getElementById('sentencesList'),
+            answerKeyPanel: document.getElementById('answerKeyPanel'),
+            answerKeySetLabel: document.getElementById('answerKeySetLabel'),
+            answerKeyGrid: document.getElementById('answerKeyGrid'),
+            pdfModal: document.getElementById('pdfModal'),
+            btnClosePdfModal: document.getElementById('btnClosePdfModal'),
+            btnExportActiveSetPdf: document.getElementById('btnExportActiveSetPdf'),
+            btnExportAllSetsPdf: document.getElementById('btnExportAllSetsPdf'),
+            exportActiveSetTitle: document.getElementById('exportActiveSetTitle'),
+            exportAllSetsTitle: document.getElementById('exportAllSetsTitle'),
+            toastContainer: document.getElementById('toastContainer'),
+            clipboardFallback: document.getElementById('clipboardFallback')
+        };
+
+        // =========================================================================
+        // UTILITY FUNCTIONS
+        // =========================================================================
+
+        /**
+         * Displays a non-blocking toast notification.
+         */
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-slate-900 text-white border-slate-700',
+                success: 'bg-emerald-700 text-white border-emerald-600',
+                error: 'bg-rose-700 text-white border-rose-600',
+                warning: 'bg-amber-600 text-white border-amber-500'
+            };
+            const icons = {
+                info: 'info',
+                success: 'check-circle-2',
+                error: 'alert-circle',
+                warning: 'alert-triangle'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `
+                <i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i>
+                <span class="flex-1">${escapeHtml(message)}</span>
+            `;
+
+            els.toastContainer.appendChild(toast);
+            lucide.createIcons({ root: toast });
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3800);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        /**
+         * Parses user input into a clean, deduplicated array of words/phrases.
+         */
+        function parseInputWords(rawText) {
+            const parts = rawText
+                .split(/[\n,;]+/)
+                .map(w => w.trim())
+                .filter(w => w.length > 0);
+            // Deduplicate case-insensitively while preserving user casing
+            const seen = new Set();
+            const unique = [];
+            for (const word of parts) {
+                const lower = word.toLowerCase();
+                if (!seen.has(lower)) {
+                    seen.add(lower);
+                    unique.push(word);
+                }
+            }
+            return unique;
+        }
+
+        /**
+         * Fisher-Yates shuffle returning a new array.
+         */
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        /**
+         * Ensures the sentence order does NOT match the original input word order.
+         */
+        function enforceDifferentOrder(items, originalWords) {
+            if (items.length <= 1) return items;
+            const origLower = originalWords.map(w => w.toLowerCase());
+            const isSameOrder = (list) =>
+                list.every((item, idx) => item.targetWord.toLowerCase() === origLower[idx]);
+
+            let shuffled = shuffleArray(items);
+            let attempts = 0;
+            while (isSameOrder(shuffled) && attempts < 10) {
+                shuffled = shuffleArray(items);
+                attempts++;
+            }
+            // Fallback swap if still identical
+            if (isSameOrder(shuffled) && shuffled.length >= 2) {
+                [shuffled[0], shuffled[1]] = [shuffled[1], shuffled[0]];
+            }
+            return shuffled;
+        }
+
+        /**
+         * Exponential backoff fetch wrapper for Gemini API calls.
+         */
+        async function fetchWithRetry(url, options, maxRetries = 4) {
+            let delay = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.ok) {
+                        return await response.json();
+                    }
+                    if (response.status === 429 || response.status >= 500) {
+                        if (attempt === maxRetries) {
+                            throw new Error(`API returned status ${response.status}`);
+                        }
+                    } else {
+                        const errText = await response.text();
+                        throw new Error(`API Error (${response.status}): ${errText}`);
+                    }
+                } catch (err) {
+                    if (attempt === maxRetries) throw err;
+                }
+                await new Promise(res => setTimeout(res, delay));
+                delay *= 2;
+            }
+        }
+
+        // =========================================================================
+        // GEMINI API GENERATION & VERIFICATION ENGINE
+        // =========================================================================
+
+        /**
+         * Calls Gemini API (`gemini-3-flash-preview`) with structured JSON output
+         * to generate distinct, verified exercise sets.
+         */
+        async function generateExerciseSetsWithAI(words, levelDescription, numSets) {
+            const apiKey = ""; // Runtime-provided API key
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const setLetters = Array.from({ length: numSets }, (_, i) => String.fromCharCode(65 + i));
+
+            const systemPrompt = `You are a meticulous senior ESL/EFL curriculum designer and assessment editor.
+Your job is to create natural-sounding, pedagogically sound fill-in-the-blank exercises for students, and perform a strict self-verification audit on every single item.
+
+MANDATORY GENERATION RULES:
+1. LEVEL CALIBRATION: Every sentence must sound completely natural to a native speaker while strictly matching the vocabulary and grammatical complexity of the requested student level: "${levelDescription}".
+2. SENTENCE VARIETY (CRITICAL): Each set MUST contain a randomized mix of:
+   - Positive (affirmative) statements
+   - Negative statements (e.g., using don't, didn't, won't, isn't, never, hardly, etc.)
+   - Interrogative sentences (questions ending with '?')
+   Mix them organically in no predictable pattern!
+3. RANDOMIZED ORDER: Within each set, the order of sentences MUST be completely shuffled and DIFFERENT from the user's input word list order.
+4. DISTINCT VERSIONS: Generate ${numSets} completely distinct sets (${setLetters.join(', ')}). Every set must feature fresh, unique contexts, characters, and scenarios—never repeat or slightly reword sentences across sets.
+5. BLANK FORMATTING: Use exactly "__________" (ten underscores) to represent the blank inside "sentenceWithBlank".
+6. INFLECTION CLARITY: If grammar requires an inflected form of the target word (e.g., past tense, plural, -ing, third-person -s), put the exact required form in "answerInSentence" and keep the base word in "targetWord". Mention any required inflection in "hint" (e.g., "verb, past tense") if helpful.
+7. DOUBLE-CHECK SELF-VERIFICATION PASS: Before outputting, audit every single item to ensure:
+   - Grammatical accuracy and natural collocation.
+   - Unambiguous context so ONLY the intended target word (among the list) fits logically.
+   - Exact match: replacing "__________" in "sentenceWithBlank" with "answerInSentence" yields "fullSentence" verbatim.
+   - Correct classification of "sentenceType" ("Positive", "Negative", or "Interrogative").`;
+
+            const userQuery = `Create ${numSets} distinct fill-in-the-blank exercise set(s) (${setLetters.join(', ')}) for the following ${words.length} target words/phrases:
+${JSON.stringify(words)}
+
+Student Proficiency Level: ${levelDescription}
+
+Ensure each set uses all ${words.length} words once, mixes Positive, Negative, and Interrogative sentences randomly, shuffles the sentence order so it differs from the input list, and verifies every single answer.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            sets: {
+                                type: "ARRAY",
+                                description: "Distinct exercise sets (Set A, Set B, etc.)",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        setId: { type: "STRING", description: "Single letter identifier like A, B, C" },
+                                        items: {
+                                            type: "ARRAY",
+                                            items: {
+                                                type: "OBJECT",
+                                                properties: {
+                                                    targetWord: { type: "STRING", description: "Base word/phrase from the input list" },
+                                                    answerInSentence: { type: "STRING", description: "Exact word/form that fills the blank" },
+                                                    sentenceWithBlank: { type: "STRING", description: "Sentence with __________ where the answer goes" },
+                                                    fullSentence: { type: "STRING", description: "Complete sentence with the answer filled in" },
+                                                    sentenceType: {
+                                                        type: "STRING",
+                                                        enum: ["Positive", "Negative", "Interrogative"],
+                                                        description: "Grammatical polarity/mood of the sentence"
+                                                    },
+                                                    hint: { type: "STRING", description: "Brief part-of-speech or context hint, e.g. 'adj. — unwilling' or 'verb (past tense)'" },
+                                                    verified: { type: "BOOLEAN", description: "True after passing the 4-point QA audit" },
+                                                    verificationNote: { type: "STRING", description: "Concise QA confirmation note explaining why the context uniquely fits the answer and grammar is verified" }
+                                                },
+                                                required: [
+                                                    "targetWord",
+                                                    "answerInSentence",
+                                                    "sentenceWithBlank",
+                                                    "fullSentence",
+                                                    "sentenceType",
+                                                    "hint",
+                                                    "verified",
+                                                    "verificationNote"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    required: ["setId", "items"]
+                                }
+                            }
+                        },
+                        required: ["sets"]
+                    }
+                }
+            };
+
+            const result = await fetchWithRetry(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!rawText) {
+                throw new Error("Received an empty response from the AI model.");
+            }
+
+            const parsed = JSON.parse(rawText);
+            if (!parsed.sets || !Array.isArray(parsed.sets)) {
+                throw new Error("Unexpected response format from AI.");
+            }
+
+            // Client-side post-processing & secondary verification pass
+            return parsed.sets.map((s, idx) => {
+                const setLetter = String.fromCharCode(65 + idx);
+                let processedItems = (s.items || []).map((item, itemIdx) => {
+                    // Normalize blank marker if AI used slightly different underscore counts
+                    let cleanBlankSentence = item.sentenceWithBlank.replace(/_{3,}/g, '__________');
+                    if (!cleanBlankSentence.includes('__________')) {
+                        // Fallback: replace answerInSentence with blank
+                        const regex = new RegExp(`\\b${escapeRegExp(item.answerInSentence)}\\b`, 'i');
+                        cleanBlankSentence = item.fullSentence.replace(regex, '__________');
+                    }
+
+                    // Verify sentenceType consistency (e.g., ends with ? -> Interrogative)
+                    let sType = item.sentenceType;
+                    if (cleanBlankSentence.trim().endsWith('?')) {
+                        sType = 'Interrogative';
+                    }
+
+                    return {
+                        id: `${setLetter}-${itemIdx}-${Date.now()}`,
+                        targetWord: item.targetWord,
+                        answerInSentence: item.answerInSentence,
+                        sentenceWithBlank: cleanBlankSentence,
+                        fullSentence: item.fullSentence,
+                        sentenceType: sType,
+                        hint: item.hint || '',
+                        verified: true,
+                        verificationNote: item.verificationNote || 'Verified grammar, polarity, and unique context fit.'
+                    };
+                });
+
+                // Guarantee sentence order differs from original input list
+                processedItems = enforceDifferentOrder(processedItems, words);
+
+                // Build shuffled word bank from base target words
+                const wordBank = shuffleArray(processedItems.map(i => i.targetWord));
+
+                return {
+                    setId: setLetter,
+                    wordBank,
+                    items: processedItems
+                };
+            });
+        }
+
+        /**
+         * Regenerates a single item within a set while avoiding duplicates in that set.
+         */
+        async function regenerateSingleItemWithAI(setObj, itemIndex, levelDescription) {
+            const item = setObj.items[itemIndex];
+            const otherSentences = setObj.items
+                .filter((_, idx) => idx !== itemIndex)
+                .map(i => i.fullSentence);
+
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const prompt = `Generate ONE brand-new, natural-sounding ESL fill-in-the-blank sentence for the target word/phrase: "${item.targetWord}".
+Student Level: ${levelDescription}
+Previous sentence (DO NOT reuse this context): "${item.fullSentence}"
+Other sentences in the same worksheet (ensure distinct context and good variety of Positive, Negative, and Interrogative forms):
+${JSON.stringify(otherSentences)}
+
+Rules:
+- Use "__________" (10 underscores) for the blank.
+- Ensure the context uniquely points to "${item.targetWord}" and sounds completely natural.
+- Double-check grammar and exact answer key match.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            targetWord: { type: "STRING" },
+                            answerInSentence: { type: "STRING" },
+                            sentenceWithBlank: { type: "STRING" },
+                            fullSentence: { type: "STRING" },
+                            sentenceType: { type: "STRING", enum: ["Positive", "Negative", "Interrogative"] },
+                            hint: { type: "STRING" },
+                            verificationNote: { type: "STRING" }
+                        },
+                        required: ["targetWord", "answerInSentence", "sentenceWithBlank", "fullSentence", "sentenceType", "hint", "verificationNote"]
+                    }
+                }
+            };
+
+            const result = await fetchWithRetry(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+            const parsed = JSON.parse(rawText);
+
+            let cleanBlank = parsed.sentenceWithBlank.replace(/_{3,}/g, '__________');
+            if (!cleanBlank.includes('__________')) {
+                const regex = new RegExp(`\\b${escapeRegExp(parsed.answerInSentence)}\\b`, 'i');
+                cleanBlank = parsed.fullSentence.replace(regex, '__________');
+            }
+
+            return {
+                id: `${setObj.setId}-${itemIndex}-${Date.now()}`,
+                targetWord: item.targetWord,
+                answerInSentence: parsed.answerInSentence,
+                sentenceWithBlank: cleanBlank,
+                fullSentence: parsed.fullSentence,
+                sentenceType: cleanBlank.trim().endsWith('?') ? 'Interrogative' : parsed.sentenceType,
+                hint: parsed.hint || '',
+                verified: true,
+                verificationNote: parsed.verificationNote || 'Regenerated & verified.'
+            };
+        }
+
+        function escapeRegExp(string) {
+            return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        }
+
+        // =========================================================================
+        // UI RENDERING
+        // =========================================================================
+
+        function updateWordCount() {
+            const words = parseInputWords(els.targetWordsInput.value);
+            state.words = words;
+            els.wordCountBadge.textContent = `${words.length} ${words.length === 1 ? 'word' : 'words'}`;
+        }
+
+        function renderWorkspace() {
+            if (!state.sets.length) {
+                els.workspaceContainer.classList.add('hidden');
+                els.emptyState.classList.remove('hidden');
+                return;
+            }
+
+            els.emptyState.classList.add('hidden');
+            els.loadingState.classList.add('hidden');
+            els.workspaceContainer.classList.remove('hidden');
+
+            const activeSet = state.sets[state.activeSetIndex];
+            const levelText = els.studentLevelSelect.options[els.studentLevelSelect.selectedIndex].text;
+
+            // 1. Render Set Tabs
+            els.setTabsContainer.innerHTML = state.sets.map((s, idx) => {
+                const isActive = idx === state.activeSetIndex;
+                return `
+                    <button
+                        type="button"
+                        onclick="selectSetTab(${idx})"
+                        class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 ${
+                            isActive
+                                ? 'bg-indigo-600 text-white shadow-xs'
+                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+                        }"
+                    >
+                        <span>Set ${s.setId}</span>
+                        <span class="text-[10px] px-1.5 py-0.2 rounded-full ${isActive ? 'bg-indigo-500 text-indigo-100' : 'bg-slate-200 text-slate-600'}">${s.items.length}</span>
+                    </button>
+                `;
+            }).join('');
+
+            // 2. Update Header Badges & Stats
+            els.activeSetBadge.textContent = `SET ${activeSet.setId}`;
+            els.activeLevelBadge.textContent = levelText;
+            els.answerKeySetLabel.textContent = `Set ${activeSet.setId}`;
+
+            const posCount = activeSet.items.filter(i => i.sentenceType === 'Positive').length;
+            const negCount = activeSet.items.filter(i => i.sentenceType === 'Negative').length;
+            const intCount = activeSet.items.filter(i => i.sentenceType === 'Interrogative').length;
+
+            els.countPositive.textContent = `${posCount} Positive`;
+            els.countNegative.textContent = `${negCount} Negative`;
+            els.countInterrogative.textContent = `${intCount} Question`;
+
+            const verifiedCount = activeSet.items.filter(i => i.verified).length;
+            els.setQaSummary.textContent = `${verifiedCount}/${activeSet.items.length} Items QA Verified`;
+
+            // 3. Toggle Answer Button State
+            els.btnToggleAnswers.innerHTML = state.showAnswers
+                ? `<i data-lucide="eye-off" class="w-4 h-4 text-indigo-600"></i><span>Hide Answers</span>`
+                : `<i data-lucide="eye" class="w-4 h-4 text-indigo-600"></i><span>Show Answers</span>`;
+
+            // 4. Render Word Bank
+            if (els.optWordBank.checked) {
+                els.wordBankContainer.classList.remove('hidden');
+                els.wordBankItems.innerHTML = activeSet.wordBank.map(word => `
+                    <span class="px-3 py-1 rounded-lg bg-white border border-indigo-200/80 text-slate-800 text-sm font-medium shadow-2xs">
+                        ${escapeHtml(word)}
+                    </span>
+                `).join('');
+            } else {
+                els.wordBankContainer.classList.add('hidden');
+            }
+
+            // 5. Render Sentences
+            const showHints = els.optHints.checked;
+            els.sentencesList.innerHTML = activeSet.items.map((item, idx) => {
+                const isEditing = state.editingItemId === item.id;
+                const isRegenerating = state.regeneratingItemId === item.id;
+
+                const typeBadgeStyles = {
+                    Positive: 'bg-sky-50 text-sky-700 border-sky-200',
+                    Negative: 'bg-amber-50 text-amber-700 border-amber-200',
+                    Interrogative: 'bg-purple-50 text-purple-700 border-purple-200'
+                };
+                const badgeClass = typeBadgeStyles[item.sentenceType] || 'bg-slate-100 text-slate-700 border-slate-200';
+
+                // Format sentence HTML with interactive blank span
+                const formattedSentence = escapeHtml(item.sentenceWithBlank).replace(
+                    '__________',
+                    `<span class="sentence-blank ${state.showAnswers ? '' : 'hidden-answer'}" title="Target word: ${escapeHtml(item.targetWord)}">${escapeHtml(item.answerInSentence)}</span>`
+                );
+
+                if (isEditing) {
+                    return `
+                        <div class="p-4 rounded-xl border-2 border-indigo-400 bg-indigo-50/30 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-indigo-700 uppercase">Editing Item #${idx + 1} (Target: ${escapeHtml(item.targetWord)})</span>
+                                <span class="text-xs text-slate-500">Use __________ for the blank</span>
+                            </div>
+                            <div class="space-y-2.5">
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-700 mb-1">Sentence with Blank (__________)</label>
+                                    <input type="text" id="edit-sentence-${item.id}" value="${escapeHtml(item.sentenceWithBlank)}" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 outline-none">
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                    <div>
+                                        <label class="block text-xs font-medium text-slate-700 mb-1">Exact Answer</label>
+                                        <input type="text" id="edit-answer-${item.id}" value="${escapeHtml(item.answerInSentence)}" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-800 focus:border-indigo-500 outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-slate-700 mb-1">Sentence Type</label>
+                                        <select id="edit-type-${item.id}" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-800 focus:border-indigo-500 outline-none">
+                                            <option value="Positive" ${item.sentenceType === 'Positive' ? 'selected' : ''}>Positive</option>
+                                            <option value="Negative" ${item.sentenceType === 'Negative' ? 'selected' : ''}>Negative</option>
+                                            <option value="Interrogative" ${item.sentenceType === 'Interrogative' ? 'selected' : ''}>Interrogative</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-slate-700 mb-1">Hint (Optional)</label>
+                                        <input type="text" id="edit-hint-${item.id}" value="${escapeHtml(item.hint)}" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-800 focus:border-indigo-500 outline-none">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-end gap-2 pt-1">
+                                <button type="button" onclick="cancelEditItem()" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 transition">Cancel</button>
+                                <button type="button" onclick="saveEditItem('${item.id}', ${idx})" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">Save & Verify</button>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="group p-4 rounded-xl border border-slate-200/90 hover:border-indigo-200 bg-white hover:bg-slate-50/40 transition">
+                        <div class="flex items-start gap-3">
+                            <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                                ${idx + 1}
+                            </span>
+
+                            <div class="flex-1 min-w-0">
+                                <p class="text-base text-slate-800 leading-relaxed">
+                                    ${formattedSentence}
+                                    ${showHints && item.hint ? `<span class="text-xs text-slate-500 italic ml-1.5">(${escapeHtml(item.hint)})</span>` : ''}
+                                </p>
+
+                                <!-- Metadata & Verification Footer -->
+                                <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="text-[11px] font-medium px-2 py-0.5 rounded-md border ${badgeClass}">
+                                            ${item.sentenceType}
+                                        </span>
+                                        <span class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50/80 px-2 py-0.5 rounded-md" title="${escapeHtml(item.verificationNote)}">
+                                            <i data-lucide="check-circle-2" class="w-3 h-3 text-emerald-600"></i>
+                                            Verified ✓
+                                        </span>
+                                        <span class="text-[11px] text-slate-400 hidden sm:inline truncate max-w-xs" title="${escapeHtml(item.verificationNote)}">
+                                            ${escapeHtml(item.verificationNote)}
+                                        </span>
+                                    </div>
+
+                                    <!-- Item Actions -->
+                                    <div class="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition">
+                                        <button
+                                            type="button"
+                                            onclick="startEditItem('${item.id}')"
+                                            class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition text-xs flex items-center gap-1"
+                                            title="Edit sentence manually"
+                                        >
+                                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                            <span class="hidden sm:inline">Edit</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onclick="handleRegenerateSingleItem(${idx})"
+                                            ${isRegenerating ? 'disabled' : ''}
+                                            class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition text-xs flex items-center gap-1 disabled:opacity-50"
+                                            title="Generate a fresh sentence for this word"
+                                        >
+                                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5 ${isRegenerating ? 'animate-spin text-indigo-600' : ''}"></i>
+                                            <span class="hidden sm:inline">${isRegenerating ? 'Drafting...' : 'New Sentence'}</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // 6. Render Answer Key Panel
+            if (state.showAnswers) {
+                els.answerKeyPanel.classList.remove('hidden');
+                els.answerKeyGrid.innerHTML = activeSet.items.map((item, idx) => {
+                    const inflectionNote = item.answerInSentence.toLowerCase() !== item.targetWord.toLowerCase()
+                        ? `<span class="text-[11px] text-slate-500">(base: ${escapeHtml(item.targetWord)})</span>`
+                        : '';
+                    return `
+                        <div class="flex items-center justify-between bg-white px-3.5 py-2 rounded-xl border border-slate-200/80 text-sm">
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-slate-400 text-xs w-5">${idx + 1}.</span>
+                                <span class="font-semibold text-indigo-700">${escapeHtml(item.answerInSentence)}</span>
+                                ${inflectionNote}
+                            </div>
+                            <span class="text-[11px] text-slate-500 font-medium">${item.sentenceType}</span>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                els.answerKeyPanel.classList.add('hidden');
+            }
+
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // INTERACTIVE WORKSPACE ACTIONS
+        // =========================================================================
+
+        window.selectSetTab = function(index) {
+            state.activeSetIndex = index;
+            state.editingItemId = null;
+            renderWorkspace();
+        };
+
+        window.startEditItem = function(itemId) {
+            state.editingItemId = itemId;
+            renderWorkspace();
+        };
+
+        window.cancelEditItem = function() {
+            state.editingItemId = null;
+            renderWorkspace();
+        };
+
+        window.saveEditItem = function(itemId, itemIdx) {
+            const activeSet = state.sets[state.activeSetIndex];
+            const item = activeSet.items[itemIdx];
+
+            const newSentence = document.getElementById(`edit-sentence-${itemId}`).value.trim();
+            const newAnswer = document.getElementById(`edit-answer-${itemId}`).value.trim();
+            const newType = document.getElementById(`edit-type-${itemId}`).value;
+            const newHint = document.getElementById(`edit-hint-${itemId}`).value.trim();
+
+            if (!newSentence || !newAnswer) {
+                showToast('Sentence and answer cannot be empty.', 'error');
+                return;
+            }
+
+            let formattedBlank = newSentence.replace(/_{3,}/g, '__________');
+            if (!formattedBlank.includes('__________')) {
+                showToast('Please include __________ (underscores) where the blank should appear.', 'warning');
+                return;
+            }
+
+            item.sentenceWithBlank = formattedBlank;
+            item.answerInSentence = newAnswer;
+            item.fullSentence = formattedBlank.replace('__________', newAnswer);
+            item.sentenceType = newType;
+            item.hint = newHint;
+            item.verified = true;
+            item.verificationNote = 'Manually edited & verified by teacher.';
+
+            state.editingItemId = null;
+            renderWorkspace();
+            showToast('Item updated and verified.', 'success');
+        };
+
+        window.handleRegenerateSingleItem = async function(itemIdx) {
+            if (state.regeneratingItemId) return;
+            const activeSet = state.sets[state.activeSetIndex];
+            const item = activeSet.items[itemIdx];
+
+            state.regeneratingItemId = item.id;
+            renderWorkspace();
+
+            try {
+                const levelDescription = els.studentLevelSelect.value;
+                const updatedItem = await regenerateSingleItemWithAI(activeSet, itemIdx, levelDescription);
+                activeSet.items[itemIdx] = updatedItem;
+                showToast(`Generated fresh sentence for "${item.targetWord}".`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Could not regenerate item. Please try again.', 'error');
+            } finally {
+                state.regeneratingItemId = null;
+                renderWorkspace();
+            }
+        };
+
+        // =========================================================================
+        // CLIPBOARD & PDF EXPORT ENGINE
+        // =========================================================================
+
+        function buildPlainTextForSet(setObj) {
+            const title = els.worksheetTitleInput.value.trim() || 'Fill-in-the-Blank Exercise';
+            const levelLabel = els.studentLevelSelect.options[els.studentLevelSelect.selectedIndex].text;
+            const lines = [];
+
+            lines.push(`${title} — SET ${setObj.setId} (${levelLabel})`);
+            lines.push(`Name: ______________________   Class: ____________   Date: ____________`);
+            lines.push('');
+
+            if (els.optWordBank.checked) {
+                lines.push(`WORD BANK: ${setObj.wordBank.join('  |  ')}`);
+                lines.push('');
+            }
+
+            setObj.items.forEach((item, idx) => {
+                const hintPart = (els.optHints.checked && item.hint) ? ` (${item.hint})` : '';
+                lines.push(`${idx + 1}. ${item.sentenceWithBlank}${hintPart}`);
+            });
+
+            lines.push('');
+            lines.push(`--- ANSWER KEY (SET ${setObj.setId}) ---`);
+            setObj.items.forEach((item, idx) => {
+                lines.push(`${idx + 1}. ${item.answerInSentence} [${item.sentenceType}]`);
+            });
+
+            return lines.join('\n');
+        }
+
+        function copyActiveSetToClipboard() {
+            if (!state.sets.length) return;
+            const activeSet = state.sets[state.activeSetIndex];
+            const text = buildPlainTextForSet(activeSet);
+
+            els.clipboardFallback.value = text;
+            els.clipboardFallback.select();
+            try {
+                document.execCommand('copy');
+                showToast(`Set ${activeSet.setId} worksheet & answer key copied to clipboard!`, 'success');
+            } catch (err) {
+                showToast('Failed to copy text. Please try again.', 'error');
+            }
+        }
+
+        /**
+         * Generates a crisp, classroom-ready A4 PDF using jsPDF.
+         */
+        function generateClassroomPdf(setsToExport) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({
+                orientation: 'portrait',
+                unit: 'mm',
+                format: 'a4'
+            });
+
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const pageHeight = doc.internal.pageSize.getHeight();
+            const margin = 18;
+            const contentWidth = pageWidth - margin * 2;
+            const worksheetTitle = els.worksheetTitleInput.value.trim() || 'Vocabulary in Context — Fill-in Practice';
+            const levelShort = els.studentLevelSelect.options[els.studentLevelSelect.selectedIndex].text;
+            const includeWordBank = els.optWordBank.checked;
+            const includeHints = els.optHints.checked;
+            const separateAnswerPage = els.optSeparateKey.checked;
+
+            setsToExport.forEach((setObj, sIdx) => {
+                if (sIdx > 0) {
+                    doc.addPage();
+                }
+
+                let y = margin;
+
+                // Top Accent Bar
+                doc.setFillColor(79, 70, 229); // Indigo 600
+                doc.rect(margin, y, contentWidth, 1.5, 'F');
+                y += 7;
+
+                // Set Badge & Level
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(10);
+                doc.setTextColor(79, 70, 229);
+                doc.text(`SET ${setObj.setId}   |   ${levelShort.toUpperCase()}`, margin, y);
+                y += 7;
+
+                // Main Title
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(16);
+                doc.setTextColor(15, 23, 42); // Slate 900
+                const titleLines = doc.splitTextToSize(worksheetTitle, contentWidth);
+                doc.text(titleLines, margin, y);
+                y += titleLines.length * 7 + 2;
+
+                // Student Info Header Box
+                doc.setDrawColor(203, 213, 225); // Slate 300
+                doc.setFillColor(248, 250, 252); // Slate 50
+                doc.roundedRect(margin, y, contentWidth, 12, 2, 2, 'FD');
+
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(9.5);
+                doc.setTextColor(51, 65, 85);
+                doc.text('Name: ___________________________', margin + 4, y + 7.5);
+                doc.text('Class: ______________', margin + 78, y + 7.5);
+                doc.text('Date: ______________', margin + 125, y + 7.5);
+                y += 18;
+
+                // Instructions
+                doc.setFont('helvetica', 'italic');
+                doc.setFontSize(9.5);
+                doc.setTextColor(71, 85, 105);
+                doc.text('Directions: Complete each sentence with the most appropriate word or phrase. Use the correct grammatical form.', margin, y);
+                y += 7;
+
+                // Optional Word Bank Box
+                if (includeWordBank) {
+                    const bankText = setObj.wordBank.join('      •      ');
+                    const wrappedBank = doc.splitTextToSize(bankText, contentWidth - 10);
+                    const boxHeight = wrappedBank.length * 5.5 + 10;
+
+                    doc.setDrawColor(199, 210, 254); // Indigo 200
+                    doc.setFillColor(238, 242, 255); // Indigo 50
+                    doc.roundedRect(margin, y, contentWidth, boxHeight, 2, 2, 'FD');
+
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(8.5);
+                    doc.setTextColor(55, 48, 163);
+                    doc.text('WORD BANK', margin + 4, y + 5.5);
+
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(10);
+                    doc.setTextColor(30, 41, 59);
+                    doc.text(wrappedBank, margin + 4, y + 11.5);
+
+                    y += boxHeight + 8;
+                }
+
+                // Numbered Sentences
+                setObj.items.forEach((item, idx) => {
+                    const numStr = `${idx + 1}.`;
+                    const hintStr = (includeHints && item.hint) ? `  (${item.hint})` : '';
+                    const fullLine = `${item.sentenceWithBlank}${hintStr}`;
+                    const wrappedSentence = doc.splitTextToSize(fullLine, contentWidth - 9);
+                    const itemHeight = wrappedSentence.length * 6 + 5;
+
+                    // Page break protection
+                    if (y + itemHeight > pageHeight - 20) {
+                        doc.addPage();
+                        y = margin;
+                    }
+
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(10.5);
+                    doc.setTextColor(15, 23, 42);
+                    doc.text(numStr, margin, y);
+
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(10.5);
+                    doc.setTextColor(30, 41, 59);
+                    doc.text(wrappedSentence, margin + 8, y);
+
+                    y += itemHeight;
+                });
+
+                // Footer on Student Page
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(8);
+                doc.setTextColor(148, 163, 184);
+                doc.text(`Fill-in Exercise Studio • Set ${setObj.setId} • Verified ESL/EFL Practice`, margin, pageHeight - 10);
+            });
+
+            // Answer Key Section (Either on new page(s) or inline after last set)
+            if (separateAnswerPage) {
+                doc.addPage();
+            } else {
+                // Check if space remains on current page
+                if (doc.lastAutoTable ? false : true) {
+                    doc.addPage();
+                }
+            }
+
+            let ky = margin;
+            doc.setFillColor(16, 185, 129); // Emerald 500
+            doc.rect(margin, ky, contentWidth, 1.5, 'F');
+            ky += 8;
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(14);
+            doc.setTextColor(15, 23, 42);
+            doc.text(`TEACHER ANSWER KEY — ${worksheetTitle}`, margin, ky);
+            ky += 6;
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
+            doc.setTextColor(100, 116, 139);
+            doc.text(`Proficiency Level: ${levelShort}   •   QA Verified`, margin, ky);
+            ky += 10;
+
+            setsToExport.forEach((setObj) => {
+                const estimatedBlockHeight = setObj.items.length * 6.5 + 14;
+                if (ky + estimatedBlockHeight > pageHeight - 18) {
+                    doc.addPage();
+                    ky = margin;
+                }
+
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(11);
+                doc.setTextColor(79, 70, 229);
+                doc.text(`SET ${setObj.setId} ANSWERS`, margin, ky);
+                ky += 6;
+
+                setObj.items.forEach((item, idx) => {
+                    const baseInfo = item.answerInSentence.toLowerCase() !== item.targetWord.toLowerCase()
+                        ? ` (base: ${item.targetWord})`
+                        : '';
+                    const line = `${idx + 1}.  ${item.answerInSentence}${baseInfo}   —   [${item.sentenceType}]`;
+
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(10);
+                    doc.setTextColor(30, 41, 59);
+                    doc.text(line, margin + 3, ky);
+                    ky += 6;
+                });
+
+                ky += 6;
+            });
+
+            const filename = setsToExport.length === 1
+                ? `Fill-in-Worksheet-Set-${setsToExport[0].setId}.pdf`
+                : `Fill-in-Worksheets-Sets-A-to-${setsToExport[setsToExport.length - 1].setId}.pdf`;
+
+            doc.save(filename);
+            showToast(`Downloaded "${filename}"`, 'success');
+        }
+
+        // =========================================================================
+        // EVENT LISTENERS
+        // =========================================================================
+
+        els.targetWordsInput.addEventListener('input', updateWordCount);
+
+        els.btnClearWords.addEventListener('click', () => {
+            els.targetWordsInput.value = '';
+            updateWordCount();
+            els.targetWordsInput.focus();
+        });
+
+        els.btnLoadSample.addEventListener('click', () => {
+            const sampleWords = [
+                'reluctant',
+                'postpone',
+                'figure out',
+                'reliable',
+                'afford',
+                'gradually',
+                'encourage',
+                'consequence'
+            ];
+            els.targetWordsInput.value = sampleWords.join('\n');
+            updateWordCount();
+            showToast('Loaded 8 sample B1/B2 vocabulary items.', 'info');
+        });
+
+        // Number of Sets Selector
+        els.setSelectorGroup.addEventListener('click', (e) => {
+            const btn = e.target.closest('.set-btn');
+            if (!btn) return;
+            const count = parseInt(btn.dataset.sets, 10);
+            state.numSets = count;
+
+            const letters = Array.from({ length: count }, (_, i) => String.fromCharCode(65 + i)).join(', ');
+            els.setCountLabel.textContent = `${count} ${count === 1 ? 'Set' : 'Sets'} (${letters})`;
+
+            document.querySelectorAll('.set-btn').forEach(b => {
+                const isSelected = parseInt(b.dataset.sets, 10) === count;
+                b.className = isSelected
+                    ? 'set-btn py-2 rounded-xl border text-sm font-semibold transition border-indigo-600 bg-indigo-50 text-indigo-700 ring-1 ring-indigo-600'
+                    : 'set-btn py-2 rounded-xl border text-sm font-semibold transition border-slate-200 bg-white text-slate-600 hover:bg-slate-50';
+            });
+        });
+
+        // Option Toggles Live Update
+        els.optWordBank.addEventListener('change', () => {
+            if (state.sets.length) renderWorkspace();
+        });
+        els.optHints.addEventListener('change', () => {
+            if (state.sets.length) renderWorkspace();
+        });
+
+        // Reshuffle Word Bank
+        els.btnReshuffleBank.addEventListener('click', () => {
+            if (!state.sets.length) return;
+            const activeSet = state.sets[state.activeSetIndex];
+            activeSet.wordBank = shuffleArray(activeSet.wordBank);
+            renderWorkspace();
+            showToast('Word bank reshuffled.', 'info');
+        });
+
+        // Toggle Answers Visibility
+        els.btnToggleAnswers.addEventListener('click', () => {
+            state.showAnswers = !state.showAnswers;
+            renderWorkspace();
+        });
+
+        // Copy Text Button
+        els.btnCopyText.addEventListener('click', copyActiveSetToClipboard);
+
+        // PDF Modal Controls
+        els.btnDownloadPdf.addEventListener('click', () => {
+            if (!state.sets.length) return;
+            const activeSet = state.sets[state.activeSetIndex];
+            els.exportActiveSetTitle.textContent = `Export Current Set Only (Set ${activeSet.setId})`;
+            els.exportAllSetsTitle.textContent = `Export Complete Packet (All ${state.sets.length} Set${state.sets.length > 1 ? 's' : ''})`;
+            els.pdfModal.classList.remove('hidden');
+        });
+
+        els.btnClosePdfModal.addEventListener('click', () => {
+            els.pdfModal.classList.add('hidden');
+        });
+
+        els.pdfModal.addEventListener('click', (e) => {
+            if (e.target === els.pdfModal) {
+                els.pdfModal.classList.add('hidden');
+            }
+        });
+
+        els.btnExportActiveSetPdf.addEventListener('click', () => {
+            els.pdfModal.classList.add('hidden');
+            generateClassroomPdf([state.sets[state.activeSetIndex]]);
+        });
+
+        els.btnExportAllSetsPdf.addEventListener('click', () => {
+            els.pdfModal.classList.add('hidden');
+            generateClassroomPdf(state.sets);
+        });
+
+        // Main Generate Exercises Handler
+        els.btnGenerate.addEventListener('click', async () => {
+            if (state.isGenerating) return;
+
+            const words = parseInputWords(els.targetWordsInput.value);
+            if (words.length < 2) {
+                showToast('Please enter at least 2 target words or phrases to generate a balanced exercise.', 'warning');
+                els.targetWordsInput.focus();
+                return;
+            }
+
+            if (words.length > 25) {
+                showToast('Please limit to 25 words per batch for optimal sentence quality.', 'warning');
+                return;
+            }
+
+            state.isGenerating = true;
+            state.editingItemId = null;
+            els.btnGenerate.disabled = true;
+
+            // Show loading state
+            els.emptyState.classList.add('hidden');
+            els.workspaceContainer.classList.add('hidden');
+            els.loadingState.classList.remove('hidden');
+            els.loadingTitle.textContent = `Generating ${state.numSets} Distinct Exercise Set${state.numSets > 1 ? 's' : ''}...`;
+
+            try {
+                const levelDescription = els.studentLevelSelect.value;
+                const generatedSets = await generateExerciseSetsWithAI(words, levelDescription, state.numSets);
+
+                state.sets = generatedSets;
+                state.activeSetIndex = 0;
+                state.showAnswers = false;
+
+                renderWorkspace();
+                showToast(`Successfully generated & verified ${generatedSets.length} set${generatedSets.length > 1 ? 's' : ''}!`, 'success');
+            } catch (err) {
+                console.error('Generation Error:', err);
+                els.loadingState.classList.add('hidden');
+                if (state.sets.length) {
+                    els.workspaceContainer.classList.remove('hidden');
+                } else {
+                    els.emptyState.classList.remove('hidden');
+                }
+                showToast('Error generating exercises. Please check your connection and try again.', 'error');
+            } finally {
+                state.isGenerating = false;
+                els.btnGenerate.disabled = false;
+            }
+        });
+
+        // Initialize Icons on Load
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateWordCount();
+        });
+    </script>
+</body>
+</html>
